@@ -1,0 +1,105 @@
+@media (min-width: 1500px) {
+  #fields :is(input, textarea) {
+    font-size: 17px;
+  }
+}
+@media (max-height: 770px) and (min-width: 851px) {
+  #fields input,
+  #fields textarea {
+    padding-block: 8px;
+  }
+}
+@media (min-width: 851px) and (max-height: 800px) {
+  #fields input[type='text'] {
+    padding-block: 7px;
+  }
+}
+@media (max-width: 1170px) {
+  .primary {
+    padding: 0 14px;
+  }
+}
+@media (max-width: 850px) {
+  :root {
+    --side: 285px;
+    --gutter: 18px;
+  }
+  #app {
+    display: flex;
+    height: auto;
+    min-height: 100dvh;
+    flex-direction: column;
+  }
+  #work {
+    order: 2;
+  }
+  #panel {
+    order: 3;
+    overflow: visible;
+    z-index: 1;
+    flex: 1;
+    border-top: 1px solid var(--border);
+    border-left: 0;
+  }
+  #theater {
+    padding: 18px 20px 10px;
+  }
+  #usable {
+    height: auto;
+    aspect-ratio: var(--format);
+    max-width: 100%;
+  }
+  #fields {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    overflow: visible;
+  }
+  .fld.wide {
+    grid-column: 1/-1;
+  }
+  #notice {
+    font-size: 12px;
+  }
+}
+@media (max-width: 690px) {
+  #gallery {
+    gap: 18px 14px;
+    padding: 18px;
+  }
+  #categories {
+    padding: 0 16px 12px;
+    gap: 4px;
+  }
+  .tab {
+    padding: 8px 10px;
+    font-size: 14px;
+  }
+  .dialogHeader {
+    padding: 15px 17px 12px;
+  }
+  #chooserTitle {
+    font-size: 24px;
+  }
+  .choice {
+    font-size: 14px;
+  }
+  #fields {
+    display: flex;
+  }
+  #theater {
+    padding-inline: 14px;
+  }
+  .primary {
+    font-size: 15px;
+  }
+  .hint {
+    font-size: 13px;
+  }
+  #notice {
+    overflow: auto;
+    max-height: 2.5em;
+  }
+  #notice:empty {
+    display: none;
+  }
+}

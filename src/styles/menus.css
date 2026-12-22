@@ -1,0 +1,193 @@
+/* The primary actions stay one click away. The chevrons have separate hit areas. */
+#filebar #loadProject,
+#filebar #saveProject,
+#filebar #present {
+  font-size: 14.5px;
+  height: 38px;
+  gap: 7px;
+  padding: 0 12px;
+  flex: none;
+  width: auto;
+  margin: 0;
+}
+#filebar #loadProject > span,
+#filebar #saveProject > span,
+#filebar #present > span {
+  display: inline;
+}
+#filebar #saveProject,
+#filebar #present {
+  border-radius: 9px 0 0 9px;
+}
+#filebar .actionSplit {
+  --base: white;
+  --fg: var(--ink);
+  --line: var(--border);
+  --hover: var(--surface);
+  --highlight: var(--ink);
+  box-shadow:
+    0 0 0 1px var(--input-line),
+    0 2px 3px #17151b08;
+  border-radius: 9px;
+}
+#filebar #presentSplit {
+  --base: var(--action);
+  --fg: white;
+  --line: #ffffff42;
+  --hover: var(--action-hover);
+  --highlight: white;
+  box-shadow: 0 2px 4px #d90b4015;
+}
+#filebar :is(#saveSplit, #presentSplit) > button {
+  color: var(--fg);
+  background: var(--base);
+}
+#filebar .actionSplit > .actionToggle {
+  flex: none;
+  width: 32px;
+  padding: 0;
+  height: 38px;
+  border-radius: 0 9px 9px 0;
+  border-left: 1px solid var(--line);
+}
+#filebar .actionToggle .ico {
+  width: 16px;
+  height: 16px;
+  stroke-width: 2.1;
+}
+#filebar :is(#saveSplit, #presentSplit) > button:hover,
+#filebar :is(#saveSplit, #presentSplit) > .actionToggle[aria-expanded='true'] {
+  background: var(--hover);
+  color: var(--highlight);
+}
+#filebar .actionSplit > .actionToggle[aria-expanded='true'] .ico {
+  transform: rotate(180deg);
+}
+#filebar .actionSplit > button:focus-visible {
+  outline-offset: -3px;
+}
+#filebar .actionMenu {
+  min-width: 0;
+  max-width: calc(100vw - 24px);
+  max-height: min(65vh, 270px);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+#filebar #saveMenu {
+  width: 246px;
+  max-height: min(75vh, 302px);
+}
+#filebar #presentMenu {
+  width: 245px;
+}
+#filebar .actionMenu button {
+  display: flex;
+  width: 100%;
+  gap: 14px;
+  background: white;
+  margin: 0;
+  padding: 0 12px;
+  height: 41px;
+  font-size: 15px;
+  line-height: 1.2;
+  letter-spacing: -0.018em;
+  font-weight: 500;
+  color: var(--ink);
+  justify-content: space-between;
+}
+#filebar .actionMenu button:is(:hover, :focus-visible) {
+  background: var(--tint);
+  color: var(--action);
+  outline: none;
+}
+#filebar .actionMenu kbd {
+  font:
+    450 13px/1 Pretendard,
+    Arial,
+    sans-serif;
+  color: var(--placeholder);
+}
+#filebar #saveMenu .ico {
+  width: 16px;
+  height: 16px;
+  color: var(--muted);
+}
+#filebar .actionMenu [role='separator'] {
+  height: 1px;
+  background: var(--border);
+  margin: 5px 6px;
+}
+@media (min-width: 851px) and (max-width: 1110px), (max-width: 724px) {
+  #filebar {
+    gap: 8px;
+  }
+  #filebar #loadProject,
+  #filebar #saveProject,
+  #filebar #present {
+    font-size: 14px;
+    padding: 0 9px;
+  }
+  #filebar .actionSplit > .actionToggle {
+    width: 29px;
+  }
+  #filebar #loadProject > span {
+    display: none;
+  }
+}
+@media (min-width: 851px) and (max-width: 940px), (max-width: 633px) {
+  #filebar #saveProject > span {
+    display: none;
+  }
+  #filebar #loadProject {
+    padding-inline: 6px;
+  }
+}
+@media (max-width: 576px) {
+  #filebar #present > span {
+    display: none;
+  }
+  #filebar #present,
+  #filebar #saveProject {
+    height: 35px;
+    width: 36px;
+    padding: 0;
+  }
+  #filebar #loadProject {
+    width: 31px;
+    height: 35px;
+    padding: 0;
+  }
+  #filebar .actionSplit > .actionToggle {
+    width: 27px;
+    height: 35px;
+  }
+  #filebar .actionToggle .ico {
+    width: 14px;
+  }
+  #filebar {
+    gap: 7px;
+  }
+  #filebar #saveMenu {
+    right: -50px;
+  }
+}
+@media (max-width: 372px) {
+  #filebar {
+    gap: 5px;
+  }
+  #filebar #present,
+  #filebar #saveProject {
+    width: 32px;
+  }
+  #filebar #loadProject {
+    width: 28px;
+  }
+  #filebar .actionSplit > .actionToggle {
+    width: 23px;
+  }
+}
+@media (max-height: 420px) {
+  #filebar .actionMenu {
+    max-height: 55vh;
+  }
+}

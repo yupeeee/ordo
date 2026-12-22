@@ -1,0 +1,420 @@
+.selectShell {
+  display: flex;
+  align-items: center;
+  position: relative;
+  min-width: 0;
+}
+.selectShell select {
+  display: block;
+  color: var(--ink);
+  background: #fff;
+  border: 1px solid var(--input-line);
+  font-size: 15px;
+  line-height: 1.35;
+  border-radius: 8px;
+  padding: 9px 32px 9px 11px;
+  width: 100%;
+  min-width: 0;
+  text-overflow: ellipsis;
+  appearance: none;
+  cursor: pointer;
+}
+.selectShell select:focus {
+  outline: 0;
+  border-color: var(--action);
+  box-shadow: 0 0 0 3px var(--focus-ring);
+}
+.selectShell .ico {
+  position: absolute;
+  right: 10px;
+  width: 16px;
+  height: 16px;
+  pointer-events: none;
+}
+.sourceSelect {
+  grid-column: 1/-1;
+}
+@media (max-width: 850px) {
+  .selectShell select {
+    font-size: 16px;
+  }
+}
+
+.sourceBlock {
+  grid-column: 1/-1;
+  position: relative;
+  min-width: 0;
+}
+.sourceBlock .fldTitle {
+  padding-right: 88px;
+}
+.editSource {
+  position: absolute;
+  top: 0;
+  right: 0;
+  color: var(--action);
+  font-weight: 600;
+  font-size: 13.5px;
+  line-height: 1.33;
+}
+.editSource:hover {
+  text-decoration: underline;
+}
+#fields .sourceBlock .hint {
+  font-size: 14px;
+  margin-top: 10px;
+}
+
+/* Section and subsection links */
+.linkedOutline {
+  min-width: 0;
+  grid-column: 1/-1;
+}
+.outlinePanelHead {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+.outlinePanelHead h3 {
+  font-size: 16px;
+  font-weight: 700;
+  margin: 0;
+  letter-spacing: -0.025em;
+}
+.outlinePanelHead span {
+  font-size: 14px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.linkedOutline .hint {
+  font-size: 14px;
+  margin: 6px 0 16px;
+  line-height: 1.42;
+}
+.outlineLinks {
+  border-top: 1px solid var(--border);
+}
+.sectionLink {
+  display: flex;
+  gap: 12px;
+  font-size: 16px;
+  line-height: 1.27;
+  justify-content: flex-start;
+  white-space: normal;
+  padding: 15px 3px;
+  width: 100%;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  overflow-wrap: anywhere;
+  letter-spacing: -0.02em;
+}
+.sectionLink:hover,
+.sectionLink:focus-visible {
+  color: var(--action);
+  background: var(--tint-faint);
+}
+.sectionLink .ico {
+  margin-left: auto;
+  width: 17px;
+  height: 17px;
+  color: var(--placeholder);
+}
+.sectionLinkNumber {
+  font-size: 14px;
+  color: var(--accent);
+  font-weight: 700;
+  min-width: 22px;
+  max-width: 31%;
+  font-variant-numeric: tabular-nums;
+  flex: none;
+}
+.sectionLinkTitle {
+  font-weight: 550;
+  min-width: 0;
+}
+.missingTitle {
+  color: var(--placeholder);
+  font-weight: 400;
+}
+
+/* Point lists */
+#fields .points {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  grid-column: 1/-1;
+  min-width: 0;
+}
+#fields .pointBar,
+#fields .pointHeader {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  justify-content: space-between;
+}
+#fields .pointBar {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: white;
+  padding-block: 7px;
+  margin-block: -7px;
+  box-shadow: 0 -3px 0 white;
+}
+.pointBar > b {
+  display: flex;
+  align-items: baseline;
+  min-width: 0;
+  font-size: 15px;
+  font-weight: 700;
+}
+#pointCount {
+  font-variant-numeric: tabular-nums;
+  font-size: 13px;
+  color: var(--muted);
+  font-weight: 400;
+  margin-left: 7px;
+}
+#addPoint {
+  flex: none;
+  font-size: 14px;
+  font-weight: 700;
+  gap: 4px;
+  border: 1px solid var(--tint-line);
+  padding: 7px 10px;
+  border-radius: 7px;
+  color: var(--action);
+  background: var(--tint-faint);
+}
+#addPoint:hover:not(:disabled) {
+  background: var(--tint-strong);
+}
+#addPoint .ico {
+  width: 16px;
+  height: 16px;
+  stroke-width: 2;
+}
+#fields .pointItem {
+  scroll-margin-block: 52px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  border-top: 1px solid var(--border);
+  padding: 11px 0 1px;
+}
+#fields .pointHeader {
+  font-weight: 600;
+  font-size: 14px;
+  color: var(--body);
+  line-height: 1.4;
+}
+.pointItem .fldTitle {
+  position: absolute;
+  clip-path: inset(50%);
+  width: 1px;
+  height: 1px;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.pointHeader button {
+  color: var(--placeholder);
+  font-size: 13px;
+  font-weight: 500;
+  gap: 4px;
+  padding: 3px;
+}
+.pointHeader button .ico {
+  width: 14px;
+  height: 14px;
+}
+.pointHeader button:not(:disabled):hover {
+  color: #aa232b;
+}
+.pointItem input[type='text'] {
+  font-weight: 600;
+}
+#fields .pointItem textarea {
+  min-height: 66px;
+  line-height: 1.35;
+}
+#fields .pointItem :is(input[type='text'], textarea) {
+  padding: 9px 11px;
+}
+@media (max-width: 850px) {
+  #fields .points {
+    width: 100%;
+  }
+}
+
+/* Figure uploads and layout controls */
+.fileLaunch {
+  border: 1px dashed var(--subtle);
+  color: var(--action);
+  font-weight: 600;
+  padding: 17px 8px;
+  white-space: normal;
+  width: 100%;
+  border-radius: 8px;
+  overflow-wrap: anywhere;
+  line-height: 1.3;
+  background: var(--tint-faint);
+  font-size: 15px;
+}
+.fileLaunch:hover {
+  background: var(--tint);
+  border-color: var(--action);
+}
+.fileStrip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.fileStrip img {
+  width: 45px;
+  height: 35px;
+  object-fit: contain;
+  flex: none;
+}
+.fileStrip .tool {
+  min-width: 30px;
+}
+
+.figureEditor {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+  grid-column: 1/-1;
+}
+.figureControl {
+  min-width: 0;
+}
+.figureSegments {
+  display: flex;
+  padding: 3px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  gap: 3px;
+  background: var(--soft);
+}
+.figureSegments button {
+  min-width: 0;
+  flex: 1;
+  min-height: 33px;
+  padding: 4px 2px;
+  border-radius: 6px;
+  color: var(--muted);
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  border: 1px solid transparent;
+}
+.figureSegments button:hover {
+  color: var(--action);
+  background: var(--tint-faint);
+}
+.figureSegments button[aria-pressed='true'] {
+  background: white;
+  color: var(--action);
+  border-color: var(--border);
+  box-shadow: 0 1px 3px #17151b12;
+}
+.figureSegments button:focus-visible {
+  outline-offset: 0;
+}
+#figureSide button {
+  font-size: 14px;
+  min-height: 36px;
+}
+.sideOption,
+.sideDiagram {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.sideDiagram {
+  gap: 2px;
+}
+.sideDiagram i:first-child {
+  display: block;
+  width: 10px;
+  height: 13px;
+  background: currentColor;
+  border-radius: 1px;
+}
+.sideDiagram i:last-child {
+  width: 8px;
+  height: 2px;
+  box-shadow:
+    0 -4px currentColor,
+    0 4px currentColor;
+  background: currentColor;
+}
+[data-side='right'] .sideDiagram {
+  flex-direction: row-reverse;
+}
+#figureLayout button {
+  min-height: 39px;
+}
+.figureDiagram {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 37px;
+  height: 23px;
+}
+.figureDiagram span {
+  display: flex;
+  flex: 1;
+  gap: 2px;
+}
+.figureDiagram i {
+  display: block;
+  flex: 1;
+  border: 1px solid currentColor;
+  border-radius: 1.5px;
+  background: color-mix(in srgb, currentColor 14%, transparent);
+}
+#fields .figureEditor > .hint {
+  margin: -4px 0 0;
+}
+.figureItem {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  border-top: 1px solid var(--border);
+  padding-top: 13px;
+}
+.figureItem .fileLaunch {
+  padding: 11px 7px;
+  font-size: 14px;
+}
+.figureDetails {
+  display: grid;
+  grid-template-columns: 62px minmax(0, 1fr);
+  gap: 10px;
+}
+#fields .figureDetails .fldTitle {
+  font-size: 14px;
+  font-weight: 500;
+  margin-bottom: 5px;
+  color: var(--muted);
+}
+#fields .figureDetails input {
+  padding: 8px 10px;
+}
+@media (min-width: 601px) and (max-width: 850px) {
+  .figureEditor {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    gap: 15px 20px;
+  }
+  .figureEditor > .hint,
+  .figureEditor > .fld,
+  .figureEditor > .figureControl:has(#figureSide),
+  .figureEditor > .figureItem:only-of-type {
+    grid-column: 1/-1;
+  }
+}

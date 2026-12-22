@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; worker-src 'self'; manifest-src 'self'; font-src 'self' data:; connect-src 'self' https://api.crossref.org https://api.datacite.org https://sparql.dblp.org https://api2.openreview.net https://api.openreview.net https://www.ebi.ac.uk https://proceedings.mlr.press https://api.openalex.org https://api.semanticscholar.org; object-src 'none'; base-uri 'none'; form-action 'none'"
+    />
+    <title>ordo — Ideas in order</title>
+    <link rel="manifest" href="./manifest.webmanifest" data-hosted />
+    <link rel="icon" href="./assets/icons/favicon-32.png" type="image/png" sizes="32x32" data-hosted />
+    <link rel="icon" href="./assets/icons/favicon.svg" type="image/svg+xml" data-hosted />
+    <link rel="apple-touch-icon" href="./assets/icons/apple-touch-icon.png" data-hosted />
+    <meta name="theme-color" content="#D90B40" data-hosted />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="description" content="ordo · Ideas in order" />
+
+    <link rel="stylesheet" href="./src/styles/fonts.css" />
+    <link rel="stylesheet" href="./src/styles/base.css" />
+    <link rel="stylesheet" href="./src/styles/editor.css" />
+    <link rel="stylesheet" href="./src/styles/slides.css" />
+    <link rel="stylesheet" href="./src/styles/dialogs.css" />
+    <link rel="stylesheet" href="./src/styles/responsive.css" />
+    <link rel="stylesheet" href="./src/styles/inspector.css" />
+    <link rel="stylesheet" href="./src/styles/math.css" />
+    <link rel="stylesheet" href="./src/slides/table/table.css" />
+    <link rel="stylesheet" href="./src/styles/workspace.css" />
+    <link rel="stylesheet" href="./src/styles/fields.css" />
+    <link rel="stylesheet" href="./src/styles/actions.css" />
+    <link rel="stylesheet" href="./src/styles/outline.css" />
+    <link rel="stylesheet" href="./src/styles/filebar.css" />
+    <link rel="stylesheet" href="./src/styles/present.css" />
+    <link rel="stylesheet" href="./src/styles/tree.css" />
+    <link rel="stylesheet" href="./src/styles/menus.css" />
+    <link rel="stylesheet" href="./src/styles/formatting.css" />
+    <link rel="stylesheet" href="./src/styles/citations.css" />
+    <link rel="stylesheet" href="./vendor/katex/katex.min.css" />
+  </head>
+  <body>
+    <template id="ordoUI">
+      <div id="app">
+
+        <header class="bar" aria-label="Presentation settings">
+          <div class="identity">
+            <h1>
+              <picture>
+                <source media="(max-width: 520px)" srcset="./assets/brand/Symbol-Color.svg" />
+                <img src="./assets/brand/Logo-Color.svg" alt="ordo" />
+              </picture>
+            </h1>
+            <button
+              id="navToggle"
+              title="Toggle slides"
+              aria-label="Toggle slides"
+              aria-expanded="true"
+              aria-controls="tray"
+            >
+              <span data-icon="sidebar"></span>
+            </button>
+          </div>
+          <div id="historyActions" role="group" aria-label="History">
+            <button
+              id="undo"
+              aria-label="Undo"
+              title="Undo (⌘Z / Ctrl+Z)"
+              aria-keyshortcuts="Meta+z Control+z"
+              disabled
+            >
+              <span data-icon="undo"></span>
+            </button>
+            <button
+              id="redo"
+              aria-label="Redo"
+              title="Redo (⇧⌘Z / Ctrl+Shift+Z)"
+              aria-keyshortcuts="Meta+Shift+z Control+Shift+z Control+y"
+              disabled
+            >
+              <span data-icon="redo"></span>
+            </button>
+            <button
+              id="quickAdd"
+              title="Add slide"
+              aria-label="Add slide"
+              aria-haspopup="dialog"
+              aria-controls="templates"
+            >
+              <span data-icon="plus"></span>
+            </button>
+          </div>
+          <div id="ratioChoice" role="group" aria-label="Slide aspect ratio">
+            <button data-ratio="16:9" aria-pressed="true" title="Widescreen">16:9</button>
+            <button data-ratio="4:3" aria-pressed="false" title="Standard">4:3</button>
+          </div>
+          <div class="settings" role="group" aria-label="All slides">
+            <div class="popwrap" id="colorWrap">
+              <button id="chooseColor" aria-expanded="false" aria-controls="colors" aria-label="Accent color">
+                <span class="dot"></span>
+                <span class="accentLabel">Accent</span>
+                <span data-icon="down"></span>
+              </button>
+              <div class="pop" id="colors" hidden></div>
+            </div>
+            <label class="footerLabel">
+              <span data-icon="footer"></span>
+              <input type="text" id="footer" maxlength="750" placeholder="Add footer" aria-label="Footer text" />
+            </label>
+          </div>
+          <div id="filebar" role="group" aria-label="Presentation actions">
+            <button
+              id="loadProject"
+              title="Open an ordo project or a saved HTML presentation (⌘O / Ctrl+O)"
+              aria-label="Load presentation"
+              aria-keyshortcuts="Meta+o Control+o"
+            >
+              <span data-icon="openFile"></span>
+              <span>Load</span>
+            </button>
+            <div id="saveSplit" class="popwrap actionSplit">
+              <button
+                id="saveProject"
+                title="Save an editable .ordo project (⌘S / Ctrl+S)"
+                aria-label="Save"
+                aria-keyshortcuts="Meta+s Control+s"
+              >
+                <svg class="ico" viewBox="0 0 24 24" aria-hidden="true">
+                  <path
+                    d="M4.5 3.5h11L21 9v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a1.5 1.5 0 0 1 1.5-1.5ZM7 3.5v6h8v-6M7 21v-8h10v8"
+                  />
+                </svg>
+                <span>Save</span>
+              </button>
+              <button
+                id="saveToggle"
+                class="actionToggle"
+                aria-label="Save options"
+                title="Save options"
+                aria-haspopup="menu"
+                aria-controls="saveMenu"
+                aria-expanded="false"
+              >
+                <span data-icon="down"></span>
+              </button>
+              <div class="pop actionMenu" id="saveMenu" role="menu" aria-labelledby="saveToggle" hidden>
+                <button id="saveMenuItem" role="menuitem" tabindex="-1">
+                  Save
+                  <kbd aria-hidden="true">Ctrl+S</kbd>
+                </button>
+                <button id="saveAs" role="menuitem" tabindex="-1" aria-keyshortcuts="Meta+Shift+s Control+Shift+s">
+                  Save As…
+                  <kbd aria-hidden="true">Ctrl+Shift+S</kbd>
+                </button>
+                <div role="separator"></div>
+                <button
+                  id="exportHTML"
+                  role="menuitem"
+                  tabindex="-1"
+                  title="An editable copy with fonts and figures. The offline paper index stays in ordo."
+                >
+                  Export standalone HTML
+                </button>
+                <button id="exportPDF" role="menuitem" tabindex="-1">
+                  Export to PDF
+                  <span data-icon="pdf"></span>
+                </button>
+                <div role="separator"></div>
+                <button id="newProject" role="menuitem" tabindex="-1">
+                  New presentation
+                  <span data-icon="plus"></span>
+                </button>
+              </div>
+            </div>
+            <div id="presentSplit" class="popwrap actionSplit">
+              <button
+                id="present"
+                title="Present from the beginning · Shift-click from this slide"
+                aria-label="Present"
+              >
+                <span data-icon="play"></span>
+                <span>Present</span>
+              </button>
+              <button
+                id="presentToggle"
+                class="actionToggle"
+                aria-label="Presentation options"
+                title="Presentation options"
+                aria-haspopup="menu"
+                aria-controls="presentMenu"
+                aria-expanded="false"
+              >
+                <span data-icon="down"></span>
+              </button>
+              <div class="pop actionMenu" id="presentMenu" role="menu" aria-labelledby="presentToggle" hidden>
+                <button id="fromBeginning" role="menuitem" tabindex="-1" aria-keyshortcuts="F5">
+                  From the beginning
+                  <kbd aria-hidden="true">F5</kbd>
+                </button>
+                <button id="fromCurrent" role="menuitem" tabindex="-1" aria-keyshortcuts="Shift+F5">
+                  From this slide
+                  <kbd aria-hidden="true">Shift+F5</kbd>
+                </button>
+              </div>
+            </div>
+            <input type="file" id="openFile" accept=".ordo,.html,.htm,text/html" hidden />
+          </div>
+        </header>
+        <div id="scrim" hidden></div>
+        <nav id="tray" aria-label="Slide navigation">
+          <div class="trayRail">
+            <div class="trayTop">
+              <h2>
+                Slides
+                <span id="slideCount"></span>
+              </h2>
+              <button id="foldAll" class="tool" title="Collapse sections" aria-label="Collapse sections">
+                <span data-icon="fold"></span>
+              </button>
+              <button class="tool" id="closeTray" aria-label="Close slide list"><span data-icon="x"></span></button>
+              <button
+                id="outlineToggle"
+                class="tool"
+                aria-label="Edit outline"
+                title="Edit outline"
+                aria-expanded="false"
+                aria-controls="outlineEditor"
+              >
+                <span data-icon="list"></span>
+              </button>
+            </div>
+            <div id="strip" aria-label="Slides in presentation order"></div>
+            <div id="dropGuide" hidden></div>
+            <div class="addDock">
+              <button
+                id="addSlide"
+                type="button"
+                aria-label="Add slide"
+                class="primary"
+                aria-haspopup="dialog"
+                aria-controls="templates"
+              >
+                <span data-icon="plus"></span>
+                Add slide
+              </button>
+            </div>
+          </div>
+          <section id="outlineEditor" hidden aria-labelledby="outlineHeading">
+            <div class="outlineHeader">
+              <h2 id="outlineHeading">Outline</h2>
+              <button id="outlineDone">Done</button>
+            </div>
+            <div class="outlineTools">
+              <button id="newHeading" title="Add a section below this group">
+                <span data-icon="plus"></span>
+                Section
+              </button>
+              <div class="indentTools">
+                <button id="promote" title="Make section (Shift+Tab)" aria-label="Make section" class="tool">
+                  <span data-icon="outdent"></span>
+                </button>
+                <button id="demote" title="Make subsection (Tab)" aria-label="Make subsection" class="tool">
+                  <span data-icon="indent"></span>
+                </button>
+              </div>
+            </div>
+            <div id="outlineRows" role="list" aria-label="Section and subsection titles"></div>
+            <div class="outlineHelp" id="outlineTips">
+              <div>
+                <span>
+                  <kbd>Enter</kbd>
+                  New line
+                </span>
+                <span>
+                  <kbd>Tab</kbd>
+                  Indent
+                </span>
+                <span>
+                  <kbd>⇧ Tab</kbd>
+                  Outdent
+                </span>
+              </div>
+              <p>Type here or paste a numbered outline. Each section gets a slide listing its subsections.</p>
+            </div>
+          </section>
+        </nav>
+
+        <aside id="panel" aria-label="Slide settings">
+          <div class="panelHead">
+            <div class="panelRow">
+              <h2 id="selectedName"></h2>
+              <button type="button" id="mathTips" aria-label="LaTeX help" aria-haspopup="dialog">
+                LaTeX
+                <svg class="ico" aria-hidden="true" viewBox="0 0 24 24">
+                  <circle cx="12" cy="12" r="9.3" />
+                  <path d="M9.5 9a2.5 2.5 0 1 1 4.1 1.92Q12 12 12 13.8M12 17h.01" />
+                </svg>
+              </button>
+            </div>
+            <div class="inspectorTabs" role="tablist" aria-label="Slide settings">
+              <button id="contentTab" type="button" role="tab" aria-controls="fields" aria-selected="true">
+                <span data-icon="align"></span>
+                Content
+              </button>
+              <button
+                id="emphasisTab"
+                type="button"
+                role="tab"
+                aria-controls="emphasisList"
+                aria-selected="false"
+                tabindex="-1"
+              >
+                <span data-icon="highlighter"></span>
+                Emphasis
+                <span id="emphasisCount">0</span>
+              </button>
+            </div>
+          </div>
+          <div id="fields" role="tabpanel" aria-labelledby="contentTab"></div>
+          <div id="emphasisList" role="tabpanel" aria-labelledby="emphasisTab" hidden></div>
+          <div id="referencePanel" hidden></div>
+          <div class="panelFoot">
+            <div id="saveIndicator" role="status">
+              <span data-icon="save"></span>
+              <span id="saveText">Saving draft…</span>
+            </div>
+            <button
+              type="button"
+              id="clearSlide"
+              aria-controls="fields"
+              aria-label="Clear all content on this slide"
+              hidden
+              disabled
+            >
+              <span data-icon="eraser"></span>
+              Clear all
+            </button>
+          </div>
+        </aside>
+
+        <main id="work">
+          <div id="theater">
+            <div id="usable"><div id="preview" aria-label="Slide preview"></div></div>
+            <div id="notice" role="status"></div>
+          </div>
+          <div class="canvasControls" role="group" aria-label="Preview navigation">
+            <button id="previousSlide" title="Previous slide" aria-label="Previous slide">
+              <span data-icon="chevron"></span>
+            </button>
+            <span id="position" aria-live="polite"></span>
+            <button id="nextSlide" title="Next slide" aria-label="Next slide"><span data-icon="chevron"></span></button>
+            <span class="controlDivider" aria-hidden="true"></span>
+            <button id="showCurrent" title="Present from this slide (Shift+F5)" aria-label="Present from this slide">
+              <span data-icon="expand"></span>
+            </button>
+          </div>
+        </main>
+      </div>
+      <dialog id="mathGuide" aria-labelledby="helpHeading">
+        <div class="dialogHeader">
+          <h2 id="helpHeading">LaTeX in text</h2>
+          <button class="tool" id="closeMath" aria-label="Close LaTeX help"><span data-icon="x"></span></button>
+        </div>
+        <div class="examples">
+          <div>
+            <h3>Inline</h3>
+            <code>The loss is $L(\theta)$.</code>
+            <div class="mathSample"></div>
+          </div>
+          <div>
+            <h3>Display</h3>
+            <code>$$L(\theta) = \frac{1}{n}\sum_{i=1}^n e_i^2$$</code>
+            <div class="mathSample"></div>
+          </div>
+          <p>
+            Use these delimiters in any slide text, including table cells and footers. Type
+            <code>\$</code>
+            for a literal dollar sign.
+          </p>
+          <p>The LaTeX equation field also accepts a formula without delimiters.</p>
+        </div>
+      </dialog>
+      <dialog id="citeDialog" class="noFormat" aria-labelledby="citeHeading">
+        <div class="dialogHeader">
+          <h2 id="citeHeading">Insert citation</h2>
+          <button class="tool" type="button" aria-label="Close citation picker" id="citeClose">
+            <span data-icon="x"></span>
+          </button>
+        </div>
+        <div class="citeBody">
+          <div id="citeTabs" role="group" aria-label="Paper source" hidden>
+            <button type="button" id="citeCurrent" aria-pressed="true">This presentation</button>
+            <button type="button" id="citeBrowse" aria-pressed="false">Offline papers</button>
+          </div>
+          <div class="citeSearch">
+            <svg class="ico" viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="10" cy="10" r="6.8"></circle>
+              <path d="m15.3 15.3 5.2 5.2" />
+            </svg>
+            <input
+              id="citeQuery"
+              type="text"
+              aria-label="Paper URL, DOI, OpenReview BibTeX, or search"
+              placeholder="Paste a link, BibTeX, or search papers"
+              autocomplete="off"
+              spellcheck="false"
+              autocapitalize="off"
+            />
+            <button type="button" aria-label="Clear search" title="Clear search" id="citeClear" hidden>
+              <span data-icon="x"></span>
+            </button>
+          </div>
+          <div id="indexFilters" hidden>
+            <select id="indexVenue" aria-label="Venue"></select>
+            <select id="indexYear" aria-label="Publication year"></select>
+          </div>
+          <div id="indexChoices" hidden>
+            <p id="indexMatches" role="status"></p>
+            <div id="indexList"></div>
+          </div>
+          <div id="citeDetails" hidden>
+            <div class="citeIdentity">
+              <label class="fld">
+                <span class="fldTitle">Citation label</span>
+                <input type="text" id="citeLabel" autocomplete="off" maxlength="240" placeholder="Author (Year)" />
+              </label>
+              <label class="fld" id="citeVenueField" hidden>
+                <span class="fldTitle">Venue</span>
+                <input
+                  type="text"
+                  id="citeVenue"
+                  autocomplete="off"
+                  maxlength="240"
+                  placeholder="Conference or journal"
+                />
+              </label>
+            </div>
+            <label class="fld">
+              <span class="fldTitle">
+                Paper title
+                <small>For References</small>
+              </span>
+              <textarea
+                id="citeTitle"
+                rows="2"
+                maxlength="4000"
+                placeholder="Paper title"
+                autocomplete="off"
+              ></textarea>
+            </label>
+            <label class="fld" id="citeAuthorsField" hidden>
+              <span class="fldTitle">
+                Authors
+                <small>Separate names with a semicolon</small>
+              </span>
+              <textarea
+                id="citeAuthors"
+                rows="2"
+                maxlength="64000"
+                placeholder="Full author names"
+                autocomplete="off"
+              ></textarea>
+            </label>
+          </div>
+          <p id="citeStatus" role="status"></p>
+          <div id="citeResults">
+            <div class="citeListHeading">
+              <b>Cited in this presentation</b>
+              <span id="citeListCount"></span>
+            </div>
+            <div id="citeList"></div>
+          </div>
+        </div>
+        <div class="citeActionsBar">
+          <button type="button" id="citeRemove" hidden>Remove citation</button>
+          <span class="citeSpacer"></span>
+          <button type="button" id="citeCancel">Cancel</button>
+          <button type="button" class="primary" id="citeInsert" disabled>Insert citation</button>
+        </div>
+      </dialog>
+
+      <dialog id="templates" aria-labelledby="chooserTitle">
+        <div class="dialogHeader">
+          <div>
+            <h2 id="chooserTitle">Add slide</h2>
+            <span id="chooserHint"></span>
+          </div>
+          <button class="tool" id="closeTemplates" aria-label="Close layout picker"><span data-icon="x"></span></button>
+        </div>
+        <div id="categories" role="group" aria-label="Filter templates"></div>
+        <div id="gallery"></div>
+      </dialog>
+      <div id="snack" role="status" hidden>
+        <span id="toastMessage"></span>
+        <button type="button" id="toastUndo" hidden>Undo</button>
+      </div>
+      <dialog id="fileStatus" aria-labelledby="fileTitle">
+        <h2 id="fileTitle">Preparing file</h2>
+        <p id="fileNote" role="status"></p>
+        <progress id="fileProgress"></progress>
+        <button id="fileCancel" class="tab">Cancel</button>
+      </dialog>
+      <div id="presentation" tabindex="-1" role="region" aria-label="Slide show" hidden></div>
+    </template>
+
+    <script id="ordoData" type="application/json">null</script>
+    <script id="ordoMath" src="./vendor/katex/katex.min.js"></script>
+    <script type="module" src="./src/hosted/start.js"></script>
+  </body>
+</html>

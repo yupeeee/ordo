@@ -1,0 +1,221 @@
+/* Isolate equation metrics from the display face, tracking and weights around them. */
+.inlineMath,
+.displayMath,
+.mathAtom {
+  font-style: normal;
+  font-weight: 400;
+  letter-spacing: normal;
+  word-spacing: normal;
+  line-height: 1;
+  white-space: nowrap;
+  overflow-wrap: normal;
+  word-break: normal;
+  text-transform: none;
+  text-indent: 0;
+}
+.inlineMath,
+.mathAtom {
+  display: inline-block;
+  vertical-align: baseline;
+}
+.displayMath {
+  display: block;
+  position: relative;
+  text-align: center;
+  padding: 0.21em 0;
+}
+.displayMath:first-child {
+  padding-top: 0;
+}
+.displayMath:last-child {
+  padding-bottom: 0;
+}
+.displayMath .equationIndex {
+  position: absolute;
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  font:
+    700 min(0.76em, 27px)/1 Pretendard,
+    sans-serif;
+  letter-spacing: -0.026em;
+  color: var(--accent);
+  text-align: right;
+  white-space: nowrap;
+}
+.mathAtom {
+  width: max-content;
+  position: relative;
+}
+.mathAtom .katex {
+  font-size: 1.065em;
+  line-height: 1.27;
+}
+.mathBox .katex,
+.mathAtom .katex {
+  letter-spacing: normal;
+  text-rendering: auto;
+}
+.mathBox .katex,
+.mathBox .katex *,
+.mathAtom .katex,
+.mathAtom .katex * {
+  box-sizing: content-box;
+}
+.mathBox .katex-display,
+.mathAtom .katex-display {
+  margin: 0;
+}
+.mathAtom .katex-display .katex {
+  font-size: 1.12em;
+}
+.mathBox .katex .tag,
+.mathAtom .katex .tag {
+  margin-left: 1em;
+  position: static;
+  display: inline-block;
+}
+.mathArea {
+  display: flex;
+  position: absolute;
+  justify-content: center;
+  align-items: center;
+  line-height: normal;
+  color: var(--ink);
+  letter-spacing: normal;
+  overflow: hidden;
+}
+.mathBox {
+  position: relative;
+  flex: none;
+  display: block;
+  width: max-content;
+  white-space: nowrap;
+  transform-origin: center;
+  letter-spacing: normal;
+  line-height: normal;
+}
+.mathBox .katex {
+  font-size: 1em;
+}
+.mathIssue {
+  color: var(--muted);
+  font-size: 22px;
+  font-weight: 400;
+  letter-spacing: -0.02em;
+  text-align: center;
+  padding: 18px;
+}
+.textMeasure {
+  position: fixed;
+  left: 0;
+  top: 0;
+  visibility: hidden;
+  white-space: pre;
+  width: max-content;
+  line-height: 1;
+  font-family: Pretendard, Arial, sans-serif;
+}
+
+#fields .feedback {
+  font-size: 13px;
+  color: #91400c;
+  line-height: 1.32;
+  overflow-wrap: anywhere;
+  margin: 0;
+}
+#fields .feedback:empty {
+  display: none;
+}
+#fields .latexSource {
+  font-family: ui-monospace, 'SFMono-Regular', Consolas, 'Liberation Mono', monospace;
+  font-size: 15px;
+  line-height: 1.45;
+  min-height: 100px;
+  letter-spacing: 0;
+  tab-size: 2;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+#fields .latexSource[aria-invalid='true'] {
+  border-color: #c5673a;
+}
+#fields .hint.mathHelp {
+  overflow-wrap: anywhere;
+  margin-bottom: 5px;
+}
+@media (max-width: 600px) {
+  #fields .latexSource {
+    font-size: 16px;
+  }
+}
+
+#mathTips {
+  flex: none;
+  padding: 5px 0 5px 6px;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 500;
+  gap: 5px;
+}
+#mathTips:hover {
+  color: var(--action);
+}
+#mathTips .ico {
+  width: 16px;
+  height: 16px;
+}
+#mathGuide {
+  width: min(490px, 94vw);
+  overflow: auto;
+}
+#mathGuide .dialogHeader {
+  padding: 20px 24px 16px;
+}
+#helpHeading {
+  font-size: 26px;
+}
+#mathGuide .examples {
+  padding: 0 24px 24px;
+}
+#mathGuide h3 {
+  margin: 0 0 6px;
+  font-size: 16px;
+  font-weight: 700;
+}
+#mathGuide code {
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  color: var(--body);
+  font-size: 0.93em;
+  letter-spacing: 0;
+  overflow-wrap: anywhere;
+}
+#mathGuide .examples > div > code {
+  padding: 10px 12px;
+  display: block;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  border-radius: 7px;
+}
+#mathGuide .mathSample {
+  font-size: 23px;
+  margin: 13px 0 20px;
+  text-align: center;
+}
+#mathGuide p {
+  font-size: 15px;
+  line-height: 1.4;
+  color: var(--muted);
+  margin: 10px 0 0;
+}
+@media (max-width: 450px) {
+  #mathGuide .examples {
+    padding: 0 17px 20px;
+  }
+  #mathGuide .dialogHeader {
+    padding: 16px 17px;
+  }
+  #mathGuide .mathSample {
+    font-size: 20px;
+  }
+}

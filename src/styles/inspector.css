@@ -1,0 +1,195 @@
+/* Accent color palette */
+#colors {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  white-space: normal;
+  gap: 2px;
+  width: 210px;
+  min-width: 0;
+  max-width: calc(100vw - 30px);
+  max-height: min(78vh, 370px);
+  overflow-y: auto;
+}
+#colors > button {
+  display: flex;
+  flex: 0 0 auto;
+  line-height: 1.3;
+  font-weight: 500;
+  gap: 12px;
+  min-height: 43px;
+  white-space: nowrap;
+  align-items: center;
+  padding-inline: 12px;
+  justify-content: flex-start;
+}
+#colors button[aria-pressed='true'] {
+  font-weight: 700;
+}
+#colors button[aria-pressed='true']::after {
+  content: '';
+  margin-left: auto;
+  display: block;
+  width: 10px;
+  height: 5px;
+  border-left: 2px solid;
+  border-bottom: 2px solid;
+  transform: rotate(-45deg) translateY(-2px);
+}
+.panelRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  justify-content: space-between;
+  min-height: 30px;
+}
+/* Inspector modes */
+.inspectorTabs {
+  display: flex;
+  align-items: stretch;
+  gap: 2px;
+  padding: 3px;
+  background: var(--soft);
+  border-radius: 10px;
+  margin-top: 18px;
+}
+.inspectorTabs button {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 2px;
+  font-weight: 550;
+  font-size: 14px;
+  gap: 6px;
+  border-radius: 8px;
+  color: var(--muted);
+  line-height: 20px;
+}
+.inspectorTabs button .ico {
+  width: 16px;
+  height: 16px;
+  stroke-width: 2;
+}
+.inspectorTabs button[aria-selected='true'] {
+  color: var(--ink);
+  background: #fff;
+  font-weight: 650;
+  box-shadow:
+    0 1px 4px #17151b12,
+    0 0 0 1px #17151b05;
+}
+.inspectorTabs button[aria-selected='true'] .ico,
+.inspectorTabs button:hover {
+  color: var(--action);
+}
+.inspectorTabs #emphasisCount {
+  min-width: 18px;
+  height: 18px;
+  background: #17151b0d;
+}
+#emphasisTab[aria-selected='true'] #emphasisCount {
+  color: var(--action);
+  background: var(--tint);
+}
+#panel .panelHead {
+  padding: 21px var(--gutter) 0;
+}
+#selectedName {
+  font-size: 23px;
+  line-height: 1.12;
+  letter-spacing: -0.038em;
+}
+#fields .fldTitle small {
+  font-size: 12px;
+}
+#fields .fld .big {
+  font-size: 18px;
+  line-height: 1.35;
+  letter-spacing: -0.018em;
+}
+/* The footer stays in reach even for long lists and tall table editors. */
+#saveIndicator {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 7px;
+}
+.panelFoot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  justify-content: space-between;
+  flex: none;
+  font-size: 13px;
+  color: var(--muted);
+  padding: 6px var(--gutter);
+  border-top: 1px solid var(--border);
+  background: white;
+  min-height: 56px;
+}
+.panelFoot svg {
+  width: 16px;
+  height: 16px;
+}
+#saveIndicator[data-state='error'] {
+  color: #a32523;
+}
+#saveIndicator[data-state='ok'] .ico {
+  color: var(--action);
+}
+#clearSlide {
+  flex: none;
+  min-height: 34px;
+  gap: 5px;
+  color: var(--body);
+  font-size: 13px;
+  font-weight: 600;
+  border-radius: 8px;
+  padding-inline: 8px;
+  margin-right: -8px;
+}
+#clearSlide:hover:enabled,
+#clearSlide:focus-visible {
+  color: var(--action);
+  background: var(--tint);
+}
+#fields[hidden] ~ .panelFoot #clearSlide {
+  display: none;
+}
+@media (max-width: 850px), (max-height: 770px) {
+  #panel .panelHead {
+    padding-top: 15px;
+  }
+  .inspectorTabs {
+    margin-top: 12px;
+  }
+  #fields {
+    gap: 14px 18px;
+    padding-block: 16px 20px;
+  }
+  #fields .fldTitle {
+    margin-bottom: 6px;
+  }
+  #selectedName {
+    font-size: 21px;
+  }
+  .panelFoot {
+    min-height: 43px;
+  }
+}
+@media (min-width: 851px) and (max-width: 965px), (max-width: 350px) {
+  .inspectorTabs button {
+    gap: 4px;
+    font-size: 13px;
+  }
+  .inspectorTabs button .ico {
+    width: 14px;
+    height: 14px;
+  }
+}
+
+@media (max-width: 850px) {
+  #clearSlide {
+    min-height: 42px;
+    font-size: 14px;
+  }
+}

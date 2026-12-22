@@ -1,0 +1,122 @@
+#strip .subRow {
+  padding-block: 2px;
+}
+#strip .subHead {
+  display: grid;
+  position: relative;
+  z-index: 1;
+  grid-template-columns: max-content minmax(0, 1fr);
+  align-items: baseline;
+  justify-content: start;
+  text-align: left;
+  gap: 8px;
+  width: 100%;
+  min-height: 35px;
+  border-radius: 7px;
+  padding: 8px 7px 8px 6px;
+  font-weight: 600;
+  font-size: 14px;
+  line-height: 1.31;
+  letter-spacing: -0.016em;
+  color: var(--body);
+}
+.subHead .subNum {
+  font-size: 13px;
+  color: var(--action);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.015em;
+  font-weight: 650;
+  white-space: nowrap;
+  min-width: 20px;
+  text-align: center;
+}
+.subHead .subName {
+  min-width: 0;
+  white-space: normal;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+}
+#strip .treeRow.nested:after {
+  width: calc(var(--indent) - var(--stem) + 2px);
+}
+#strip .subHead:hover {
+  background: var(--soft);
+}
+#strip .subHead[aria-current='true'] {
+  color: var(--action);
+  background: var(--tint);
+  box-shadow: inset 0 0 0 1.5px var(--action);
+}
+#strip {
+  --stem: 16px;
+}
+#strip .treeRow.nested {
+  --inner: calc(2 * var(--indent));
+  margin-left: var(--inner);
+}
+#strip .treeRow.nested:before,
+#strip .treeRow.nested:after {
+  left: calc(var(--stem) - var(--indent));
+}
+#strip .treeRow.nested.lastNested:before {
+  bottom: calc(100% - 22px);
+}
+#strip .treeRow.nested:not(.tailGroup) .thumb:before {
+  content: '';
+  position: absolute;
+  top: -4px;
+  bottom: -3px;
+  left: calc(var(--stem) - var(--inner));
+  border-left: 1.5px solid var(--input-line);
+  pointer-events: none;
+}
+.subLinks .openOutlineButton {
+  margin-top: 0;
+  margin-bottom: 25px;
+}
+.subLinks .outlinePanelHead {
+  margin-bottom: 7px;
+}
+.subLinks .subAdd {
+  color: var(--action);
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+}
+.subLinks .subAdd .ico {
+  width: 17px;
+  height: 17px;
+  margin: 0 2px;
+  color: currentColor;
+}
+@media (min-width: 851px) and (max-width: 1170px) {
+  #strip {
+    --stem: 14px;
+  }
+  #strip .subHead {
+    font-size: 13.5px;
+    gap: 5px;
+    padding-inline: 5px;
+  }
+}
+@media (min-width: 851px) and (max-width: 965px) {
+  #strip {
+    --stem: 13px;
+  }
+  #strip .subHead {
+    gap: 3px;
+    padding-right: 3px;
+  }
+}
+@media (max-width: 850px) {
+  #strip .subHead {
+    font-size: 15px;
+    min-height: 41px;
+    padding-block: 11px;
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "name": "ordo",
+  "description": "Ideas in order. A browser-based presentation editor for academic talks.",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "precache": "node scripts/precache.mjs",
+    "test": "node --test tests/unit/*.test.mjs",
+    "test:browser": "node --test --test-concurrency=1 tests/browser/*.test.mjs",
+    "release": "npm run precache && node scripts/release.mjs"
+  },
+  "devDependencies": {
+    "fflate": "0.8.2",
+    "playwright": "1.58.2"
+  }
+}

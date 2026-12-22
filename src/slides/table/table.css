@@ -1,0 +1,295 @@
+.tableEditor {
+  grid-column: 1/-1;
+  min-width: 0;
+}
+.gridBody {
+  min-width: 0;
+}
+.gridSize {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.gridStepper {
+  display: grid;
+  grid-template-columns: 31px minmax(0, 1fr) 31px;
+  align-items: stretch;
+  border: 1px solid var(--input-line);
+  border-radius: 8px;
+  background: white;
+  overflow: hidden;
+  height: 39px;
+}
+.gridStepper button {
+  font-size: 20px;
+  font-weight: 400;
+  line-height: 1;
+  color: var(--body);
+}
+.gridStepper button:hover:not(:disabled) {
+  color: var(--action);
+  background: var(--tint);
+}
+.gridStepper:focus-within {
+  border-color: var(--action);
+  box-shadow: 0 0 0 3px var(--focus-ring);
+}
+.gridStepper button:focus-visible {
+  outline-offset: -3px;
+}
+#fields .gridStepper input {
+  appearance: textfield;
+  -moz-appearance: textfield;
+  outline: 0;
+  border: 0;
+  text-align: center;
+  padding: 0;
+  width: 100%;
+  font-weight: 600;
+  font-size: 16px;
+  line-height: 1.25;
+  background: white;
+  font-variant-numeric: tabular-nums;
+}
+.gridStepper input::-webkit-inner-spin-button,
+.gridStepper input::-webkit-outer-spin-button {
+  appearance: none;
+  margin: 0;
+}
+.gridToolbar,
+.gridActions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.gridToolbar {
+  margin: 16px 0 9px;
+}
+.gridTabs {
+  padding: 3px;
+  background: var(--soft);
+  border-radius: 8px;
+  display: flex;
+  gap: 1px;
+}
+.gridTabs button {
+  padding: 6px 10px;
+  font-size: 14px;
+  line-height: 1.15;
+  font-weight: 500;
+  border-radius: 6px;
+  color: var(--body);
+}
+.gridTabs button[aria-pressed='true'] {
+  box-shadow: 0 1px 3px #17151b21;
+  background: white;
+  color: var(--ink);
+  font-weight: 650;
+}
+#expandTable,
+#gridRestore {
+  font-size: 14px;
+  color: var(--action);
+  font-weight: 600;
+  gap: 4px;
+}
+#expandTable .ico {
+  height: 16px;
+  width: 16px;
+}
+.gridScroll {
+  border-radius: 8px;
+  border: 1px solid var(--input-line);
+  max-height: 260px;
+  overflow: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--subtle) transparent;
+  overscroll-behavior: contain;
+  scroll-padding-top: 40px;
+}
+.gridTable {
+  border-collapse: separate;
+  table-layout: fixed;
+  border-spacing: 0;
+  width: 100%;
+  min-width: calc(var(--columns) * 78px);
+}
+.gridTable th,
+.gridTable td {
+  padding: 0;
+  background: white;
+  border-right: 1px solid var(--border);
+  vertical-align: top;
+}
+.gridTable th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--tint-faint);
+}
+.gridTable :is(th, td):last-child {
+  border-right: 0;
+}
+.gridTable td {
+  border-top: 1px solid var(--border);
+}
+#fields .gridTable .tableCell {
+  padding: 9px 6px;
+  line-height: 20px;
+  font-size: 14.5px;
+  letter-spacing: -0.022em;
+  border-radius: 0;
+  min-width: 0;
+  height: 40px;
+  min-height: 0;
+  background: transparent;
+  resize: none;
+  overflow: hidden;
+  border: 0;
+  transition: none;
+  box-shadow: none;
+  scrollbar-width: none;
+}
+#fields .gridTable th .tableCell {
+  font-weight: 650;
+  color: var(--action);
+}
+#fields .gridTable .tableCell:focus {
+  box-shadow: inset 0 0 0 2px var(--action);
+  background: white;
+}
+.gridBody .gridPlain .fldTitle {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+  overflow: hidden;
+}
+#fields .gridPlain textarea {
+  padding: 10px;
+  tab-size: 10;
+  font-size: 15px;
+}
+.gridActions {
+  margin-top: 8px;
+}
+#gridClear {
+  font-size: 13.5px;
+  color: var(--muted);
+}
+#gridClear:hover {
+  color: #ab3035;
+}
+.gridHidden,
+.gridNote {
+  font-size: 13px;
+  line-height: 1.3;
+  margin: 7px 0 0;
+  color: var(--muted);
+}
+.gridNote {
+  color: #8f430c;
+}
+.gridHidden:empty,
+.gridNote:empty {
+  display: none;
+}
+#gridDialog {
+  width: min(1020px, 94vw);
+  max-height: 90dvh;
+  overflow: auto;
+}
+#gridDialog .dialogHeader {
+  padding: 20px 25px 14px;
+}
+#gridHeading {
+  font-size: 27px;
+}
+#gridDone {
+  height: 37px;
+  font-size: 15px;
+  padding: 0 19px;
+}
+#gridDialog .gridBody {
+  display: grid;
+  grid-template-columns: minmax(230px, 350px) auto;
+  gap: 12px 18px;
+  align-items: end;
+  padding: 0 25px 22px;
+}
+#gridDialog .gridToolbar {
+  justify-self: end;
+  margin: 0;
+}
+#gridDialog .gridBody > :not(.gridSize, .gridToolbar) {
+  grid-column: 1/-1;
+  margin: 0;
+}
+#gridDialog .gridScroll {
+  max-height: 54dvh;
+  scroll-padding-top: 68px;
+}
+#gridDialog .gridTable {
+  min-width: calc(var(--columns) * 175px);
+}
+#gridDialog .gridTable .tableCell {
+  font-size: 17px;
+  line-height: 1.31;
+  letter-spacing: -0.012em;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  padding: 11px 13px;
+  height: 69px;
+  overflow: auto;
+  scrollbar-width: thin;
+}
+#gridDialog .gridPlain textarea {
+  height: 36dvh;
+  font-size: 17px;
+}
+#gridDialog .gridBody > .hint {
+  font-size: 15px;
+}
+@media (max-width: 850px) {
+  #fields .gridTable .tableCell {
+    font-size: 16px;
+  }
+}
+@media (max-width: 560px) {
+  #gridDialog .dialogHeader {
+    padding: 15px 16px;
+  }
+  #gridDialog .gridBody {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    padding: 0 16px 16px;
+    gap: 10px;
+  }
+  #gridDialog .gridScroll {
+    max-height: 42dvh;
+  }
+  #gridDialog .gridTable {
+    min-width: calc(var(--columns) * 136px);
+  }
+  #gridDialog .gridBody > .hint {
+    font-size: 14px;
+  }
+}
+
+@supports (field-sizing: content) {
+  #fields .gridTable .tableCell {
+    field-sizing: content;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    overflow: auto;
+    height: auto;
+    min-height: 40px;
+    max-height: 100px;
+  }
+  #gridDialog .gridTable .tableCell {
+    min-height: 69px;
+    max-height: 170px;
+  }
+}

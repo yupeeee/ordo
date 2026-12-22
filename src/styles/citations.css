@@ -1,0 +1,535 @@
+.paper a.citationLink {
+  color: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+.paper a.citationLink:hover,
+.paper a.citationLink:focus-visible {
+  text-decoration: underline;
+  text-decoration-thickness: 0.055em;
+  text-underline-offset: 0.11em;
+}
+
+.paper a.citationLink.inlineCitation {
+  color: var(--accent);
+  letter-spacing: -0.025em;
+}
+.paper a.citationLink.inlineCitation:hover,
+.paper a.citationLink.inlineCitation:focus-visible {
+  text-decoration-thickness: 0.05em;
+}
+
+#fields .pointItem .citeBrowseRow {
+  font-weight: 600;
+  color: var(--action);
+  margin: 0 2px 0 auto;
+  padding: 4px 6px;
+  border-radius: 6px;
+}
+#fields .pointItem .citeBrowseRow:hover {
+  background: var(--tint);
+}
+
+/* Reference controls share the selection toolbar and the current accent. */
+#formatBar .citeButton {
+  font:
+    700 14px/1 Pretendard,
+    sans-serif;
+  letter-spacing: -0.018em;
+  gap: 5px;
+  height: 34px;
+  padding: 0 10px;
+  border-radius: 7px;
+  color: var(--action);
+  background: var(--tint);
+  margin-left: 2px;
+  flex: none;
+}
+#formatBar .citeButton .ico {
+  width: 16px;
+  height: 16px;
+  stroke-width: 2;
+}
+#formatBar .citeButton:hover {
+  background: var(--tint-strong);
+}
+#formatBar.citeOnly {
+  padding: 3px;
+  border-radius: 10px;
+}
+#formatBar.citeOnly .markControl {
+  display: none;
+}
+#formatBar.citeOnly .citeButton {
+  height: 29px;
+  margin: 0;
+}
+#formatBar .citeButton:disabled {
+  opacity: 0.45;
+}
+@media (max-width: 380px) {
+  #formatBar .citeButton {
+    padding: 0 8px;
+  }
+  #formatBar .citeButton .ico {
+    display: none;
+  }
+}
+
+/* Citation dialog */
+#citeDialog {
+  width: min(472px, calc(100vw - 28px));
+  max-height: min(86dvh, 680px);
+  border: none;
+  border-radius: 18px;
+}
+#citeDialog::backdrop {
+  background: #17151b4a;
+  backdrop-filter: blur(2px);
+}
+#citeDialog .dialogHeader {
+  padding: 19px 19px 15px 24px;
+}
+#citeHeading {
+  font-size: 24px;
+}
+.citeBody {
+  padding: 3px 24px 18px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.citeSearch {
+  position: relative;
+}
+.citeSearch > .ico {
+  position: absolute;
+  left: 12px;
+  top: 13px;
+  width: 18px;
+  color: var(--placeholder);
+}
+#citeQuery {
+  padding: 10px 36px 10px 38px;
+  font-size: 16px;
+  letter-spacing: -0.014em;
+  line-height: 1.3;
+  height: 44px;
+}
+#citeClear {
+  position: absolute;
+  right: 6px;
+  top: 6px;
+  width: 30px;
+  height: 32px;
+  border-radius: 7px;
+  color: var(--muted);
+}
+#citeClear:hover,
+#citeCancel:hover {
+  background: var(--soft);
+}
+#citeClear .ico {
+  width: 16px;
+}
+#citeDetails {
+  display: grid;
+  gap: 16px;
+  margin-top: 20px;
+}
+#citeDetails .fldTitle {
+  margin-bottom: 6px;
+  font-size: 15px;
+}
+#citeDetails input,
+#citeDetails textarea {
+  padding: 9px 11px;
+  font-size: 16px;
+}
+.citeIdentity {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+.citeIdentity:has(#citeVenueField:not([hidden])) {
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+}
+.citeIdentity .fld,
+#citeDetails > .fld {
+  min-width: 0;
+}
+#citeDetails .fldTitle small {
+  font-size: 13px;
+  letter-spacing: 0;
+  font-weight: 400;
+  color: var(--muted);
+}
+#citeDetails textarea {
+  min-height: 65px;
+  max-height: 180px;
+  line-height: 1.4;
+}
+#citeDetails #citeAuthors {
+  font-size: 15px;
+}
+@media (max-width: 420px) {
+  .citeIdentity:has(#citeVenueField:not([hidden])) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+#citeStatus {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 14px;
+  color: var(--muted);
+  line-height: 1.4;
+  margin: 12px 0 1px;
+}
+#citeStatus span {
+  overflow-wrap: anywhere;
+}
+#citeStatus button {
+  color: var(--action);
+  font-weight: 700;
+}
+.citeListHeading {
+  font-size: 14px;
+  color: var(--muted);
+  margin: 20px 0 8px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+#citeListCount {
+  font-size: 13px;
+  font-weight: 550;
+  font-variant-numeric: tabular-nums;
+}
+#citeList {
+  margin-inline: -9px;
+}
+.paperChoice {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+  padding: 12px 9px;
+  border-radius: 9px;
+  text-align: left;
+  white-space: normal;
+  letter-spacing: -0.018em;
+}
+.paperChoice .paperName {
+  display: grid;
+  gap: 2px;
+  overflow-wrap: anywhere;
+}
+.paperName strong {
+  font-size: 17px;
+  font-weight: 700;
+}
+.paperChoice .paperName > span {
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 1.3;
+}
+.paperChoice .ico {
+  color: var(--placeholder);
+  width: 16px;
+}
+.paperChoice:hover,
+.paperChoice:focus-visible {
+  background: var(--tint);
+  color: var(--action);
+}
+.citeActionsBar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border-top: 1px solid var(--border);
+  padding: 15px 22px;
+  flex: none;
+}
+.citeSpacer {
+  flex: 1;
+}
+#citeRemove {
+  font-size: 14px;
+  color: #a12935;
+  font-weight: 600;
+  padding: 6px 0;
+}
+#citeRemove:hover {
+  text-decoration: underline;
+}
+#citeInsert,
+#citeCancel {
+  font-size: 15px;
+  font-weight: 650;
+  height: 39px;
+  padding: 0 14px;
+  border-radius: 8px;
+}
+@media (max-width: 430px) {
+  .citeActionsBar {
+    padding: 12px;
+    gap: 3px;
+  }
+  .citeBody {
+    padding-inline: 16px;
+  }
+  #citeDialog .dialogHeader {
+    padding-inline: 16px;
+  }
+  #citeInsert,
+  #citeCancel {
+    font-size: 14px;
+    padding: 0 9px;
+  }
+  #citeRemove {
+    font-size: 13px;
+    white-space: normal;
+    text-align: left;
+  }
+  #citeQuery::placeholder {
+    font-size: 14px;
+  }
+}
+
+/* Offline paper search */
+#citeTabs {
+  display: flex;
+  gap: 22px;
+  margin: 0 0 16px;
+  border-bottom: 1px solid var(--border);
+}
+#citeTabs button {
+  font-size: 15px;
+  border-radius: 0;
+  font-weight: 600;
+  letter-spacing: -0.017em;
+  color: var(--muted);
+  line-height: 1.3;
+  padding: 0 0 10px;
+  box-shadow: none;
+  border-bottom: 2px solid transparent;
+}
+#citeTabs button[aria-pressed='true'] {
+  border-color: var(--action);
+  color: var(--action);
+}
+#citeTabs button:hover {
+  color: var(--ink);
+}
+#indexFilters {
+  display: grid;
+  grid-template-columns: 1fr minmax(100px, 32%);
+  gap: 10px;
+  margin-top: 10px;
+}
+#indexFilters select {
+  width: 100%;
+  min-width: 0;
+  padding: 9px 24px 9px 12px;
+  font-size: 15px;
+  border-radius: 9px;
+  border: 1px solid var(--input-line);
+  font-weight: 550;
+  letter-spacing: -0.015em;
+}
+#indexMatches {
+  margin: 18px 0 4px;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 600;
+}
+#indexList {
+  margin-inline: -8px;
+}
+#indexList .paperChoice {
+  padding: 12px 8px;
+}
+#indexList .paperChoice + .paperChoice,
+.indexEdition + .indexEdition {
+  border-top: 1px solid var(--soft);
+  border-radius: 0;
+}
+#indexList .paperName strong {
+  font-size: 16px;
+  line-height: 1.26;
+  letter-spacing: -0.022em;
+}
+#indexList .paperName > span {
+  font-size: 14px;
+  margin-top: 2px;
+}
+#indexList .indexEdition {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 11px 8px;
+  font-size: 15px;
+}
+#indexList .indexEdition > span {
+  color: var(--muted);
+  font-size: 14px;
+}
+#indexList .indexEdition:hover {
+  color: var(--action);
+  background: var(--tint);
+}
+.indexHint {
+  margin: 9px 8px 3px;
+  font-size: 15px;
+  color: var(--muted);
+  line-height: 1.45;
+}
+@media (max-width: 430px) {
+  #citeTabs {
+    gap: 16px;
+  }
+  #citeTabs button {
+    font-size: 14px;
+  }
+  #indexFilters select {
+    padding-inline: 8px;
+  }
+}
+
+/* References slide and inspector */
+.bibTitle {
+  font-size: 48px;
+  font-weight: 800;
+  letter-spacing: -0.058em;
+  line-height: 1.06;
+}
+.bibCounter {
+  font-size: 22px;
+  font-weight: 500;
+  text-align: right;
+  letter-spacing: -0.028em;
+  font-variant-numeric: tabular-nums;
+  color: var(--accent);
+}
+.bibAuthor,
+.bibOrdinal {
+  color: var(--accent);
+}
+.bibPaperTitle {
+  color: var(--ink);
+}
+.bibSource {
+  color: var(--muted);
+  text-align: right;
+}
+#strip .referenceThumb {
+  cursor: pointer;
+}
+.referenceRow {
+  position: relative;
+  margin-top: 4px;
+}
+.referenceRow:not(.referenceRow + .referenceRow) {
+  margin-top: 10px;
+  border-top: 1px solid var(--border);
+  padding-top: 6px;
+}
+#panel.referenceSelected .inspectorTabs,
+#panel.referenceSelected #mathTips {
+  display: none;
+}
+#referencePanel {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 17px var(--gutter) 24px;
+  scrollbar-width: thin;
+}
+.bibHint {
+  font-size: 15px;
+  line-height: 1.38;
+  color: var(--muted);
+  margin: 0 0 22px;
+}
+.bibEntry {
+  padding: 16px 0;
+  border-top: 1px solid var(--border);
+  overflow-wrap: anywhere;
+}
+.bibInspectorLink {
+  display: inline;
+  color: var(--action);
+  font-size: 17px;
+  font-weight: 700;
+  text-decoration: none;
+  letter-spacing: -0.025em;
+}
+.bibInspectorLink:hover {
+  text-decoration: underline;
+}
+.bibInspectorLink svg.ico {
+  display: inline-block;
+  vertical-align: middle;
+  margin-left: 4px;
+  width: 15px;
+  height: 15px;
+  transform: rotate(45deg);
+}
+.bibInspectorTitle {
+  margin: 3px 0 11px;
+  font-size: 16px;
+  line-height: 1.35;
+}
+.bibEntry .bibVenue,
+.bibEntry .bibAuthors {
+  font-size: 14px;
+  color: var(--muted);
+  line-height: 1.35;
+  margin: 0 0 9px;
+}
+.bibEntry .bibVenue {
+  margin-top: -4px;
+  font-weight: 650;
+}
+.bibAuthors summary {
+  cursor: pointer;
+  width: fit-content;
+}
+.bibAuthors p {
+  margin: 5px 0 10px;
+  overflow-wrap: anywhere;
+}
+.bibJumps {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  flex-wrap: wrap;
+  color: var(--muted);
+  font-size: 14px;
+}
+.bibJumps span {
+  margin-right: 3px;
+}
+.bibJumps button {
+  background: var(--tint);
+  color: var(--action);
+  font-size: 14px;
+  font-weight: 650;
+  min-width: 29px;
+  min-height: 26px;
+  padding: 4px 7px;
+  border-radius: 6px;
+}
+.bibJumps button:hover {
+  background: var(--tint-strong);
+}
+@media (max-width: 850px) {
+  #referencePanel {
+    overflow: visible;
+    flex: none;
+  }
+}

@@ -1,0 +1,111 @@
+html.presenting,
+html.presenting body {
+  overflow: hidden;
+  overscroll-behavior: none;
+  background: #000;
+}
+html.presenting #app {
+  visibility: hidden;
+}
+#presentation {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  isolation: isolate;
+  outline: none;
+  background: #000;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+  cursor: none;
+}
+#presentation[hidden] {
+  display: none;
+}
+#presentation::backdrop {
+  background: #000;
+}
+#presentation .showCanvas {
+  position: relative;
+  overflow: hidden;
+  background: #fff;
+  pointer-events: none;
+}
+#presentation .showCanvas a.citationLink[href] {
+  pointer-events: auto;
+  cursor: pointer;
+}
+#presentation .showCanvas a.citationLink:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 1px;
+  border-radius: 2px;
+}
+#presentation.showTools {
+  cursor: default;
+}
+#presentation .showControls {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  position: absolute;
+  bottom: max(20px, env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 5px 6px;
+  border-radius: 14px;
+  color: white;
+  background: #17151bed;
+  box-shadow: 0 3px 15px #0002;
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+}
+#presentation.showTools .showControls {
+  visibility: visible;
+  opacity: 1;
+  pointer-events: auto;
+}
+#presentation .showControls button {
+  border-radius: 9px;
+  padding: 0 11px;
+  min-height: 40px;
+  min-width: 42px;
+  font-weight: 550;
+  font-size: 15px;
+  gap: 6px;
+}
+#presentation .showControls button:enabled:hover {
+  background: #ffffff1c;
+}
+#presentation .showControls button:focus-visible {
+  outline: 2px solid var(--tint-line);
+  outline-offset: -2px;
+}
+#presentation .showCount {
+  min-width: 62px;
+  text-align: center;
+  padding-inline: 5px;
+  font-size: 15px;
+  font-weight: 500;
+  letter-spacing: 0;
+  font-variant-numeric: tabular-nums;
+}
+#presentation #showExit {
+  position: relative;
+  margin-left: 7px;
+}
+#presentation #showExit:before {
+  content: '';
+  position: absolute;
+  left: -6px;
+  height: 21px;
+  width: 1px;
+  background: #ffffff42;
+}
+#showExit svg.ico {
+  width: 17px;
+  height: 17px;
+}

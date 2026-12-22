@@ -1,0 +1,361 @@
+/* Site identity, history and settings share one bar. On narrow windows
+   the second row holds settings only, keeping all file actions visible. */
+.bar {
+  grid-area: bar;
+  z-index: 4;
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: clamp(12px, 1.35vw, 26px);
+  padding: 15px var(--gutter) 15px 0;
+  border-bottom: 1px solid var(--border);
+  background: white;
+}
+.identity,
+#historyActions,
+.settings,
+#ratioChoice,
+#filebar {
+  display: flex;
+  align-items: center;
+}
+.identity {
+  flex: none;
+  justify-content: space-between;
+  width: var(--rail);
+  border-right: 1px solid var(--border);
+  padding: 0 14px 0 var(--gutter);
+}
+.identity h1 {
+  margin: 0;
+  line-height: 0;
+}
+.identity img {
+  display: block;
+  width: clamp(108px, 8.75vw, 146px);
+  height: auto;
+}
+#navToggle,
+#historyActions button,
+.canvasControls button {
+  width: 34px;
+  height: 34px;
+  color: var(--body);
+  border-radius: 8px;
+  flex: none;
+}
+#navToggle {
+  color: var(--muted);
+}
+#navToggle:hover,
+#historyActions button:enabled:hover,
+.canvasControls button:enabled:hover {
+  color: var(--action);
+  background: var(--tint);
+}
+#historyActions {
+  gap: 2px;
+  flex: none;
+  padding-right: clamp(12px, 1.4vw, 25px);
+  border-right: 1px solid var(--border);
+}
+#historyActions .ico {
+  width: 18px;
+  height: 18px;
+}
+#historyActions #quickAdd {
+  display: none;
+  color: white;
+  background: var(--ink);
+  margin-left: 6px;
+}
+#historyActions #quickAdd:hover {
+  background: var(--action);
+  color: white;
+}
+#app.railClosed #quickAdd {
+  display: inline-flex;
+}
+#ratioChoice {
+  background: var(--soft);
+  padding: 3px;
+  gap: 2px;
+  border-radius: 10px;
+}
+#ratioChoice button {
+  font-size: 14px;
+  color: var(--muted);
+  font-weight: 600;
+  height: 31px;
+  width: 51px;
+  letter-spacing: 0;
+  font-variant-numeric: tabular-nums;
+  border-radius: 7px;
+}
+#ratioChoice button:hover {
+  color: var(--ink);
+}
+#ratioChoice button[aria-pressed='true'] {
+  background: white;
+  color: var(--ink);
+  box-shadow:
+    0 1px 3px #17151b1a,
+    0 0 0 1px #17151b05;
+}
+.settings {
+  flex: 1;
+  min-width: 0;
+  gap: clamp(12px, 1.6vw, 32px);
+  font-weight: 500;
+  font-size: 14px;
+  white-space: nowrap;
+}
+#chooseColor {
+  min-height: 37px;
+  gap: 8px;
+  padding-inline: 7px;
+  border-radius: 8px;
+  font-weight: 600;
+}
+#chooseColor[aria-expanded='true'] {
+  background: var(--soft);
+}
+#chooseColor .ico {
+  color: var(--muted);
+  width: 15px;
+}
+.dot {
+  display: block;
+  width: 17px;
+  height: 17px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: inset 0 0 0 1px #17151b0a;
+}
+.footerLabel {
+  flex: 1;
+  min-width: 0;
+  max-width: 370px;
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+.footerLabel .ico {
+  position: absolute;
+  left: 11px;
+  width: 17px;
+  height: 17px;
+  color: var(--muted);
+  pointer-events: none;
+}
+input#footer {
+  min-width: 0;
+  padding: 7px 12px 7px 36px;
+  height: 37px;
+  font-size: 14px;
+  border-color: var(--border);
+  border-radius: 9px;
+  background: var(--surface);
+}
+input#footer:hover {
+  border-color: var(--input-line);
+}
+input#footer:focus {
+  border-color: var(--action);
+  background: white;
+}
+#filebar {
+  margin-left: auto;
+  flex: none;
+  gap: 10px;
+}
+#filebar button {
+  color: var(--body);
+  font-weight: 600;
+  border-radius: 9px;
+}
+#filebar .ico {
+  width: 18px;
+  height: 18px;
+}
+#filebar #loadProject:hover {
+  background: var(--soft);
+  color: var(--ink);
+}
+#filebar #present .ico {
+  width: 16px;
+  height: 16px;
+}
+@media (max-width: 1170px) {
+  .bar {
+    padding-right: 14px;
+    gap: 10px;
+  }
+  .identity {
+    padding-inline: 16px 9px;
+  }
+  .identity img {
+    width: 102px;
+  }
+  #historyActions {
+    padding-right: 10px;
+  }
+  #ratioChoice button {
+    width: 43px;
+  }
+  .settings {
+    gap: 8px;
+  }
+  #chooseColor {
+    gap: 6px;
+    padding-inline: 4px;
+  }
+}
+@media (min-width: 851px) and (max-width: 1000px) {
+  .identity {
+    padding-inline: 12px 7px;
+  }
+  .identity img {
+    width: 90px;
+  }
+  #chooseColor .accentLabel {
+    display: none;
+  }
+  #historyActions {
+    padding-right: 7px;
+    gap: 0;
+  }
+  #historyActions button {
+    width: 30px;
+  }
+  .bar {
+    gap: 8px;
+  }
+}
+@media (max-width: 850px) {
+  .bar {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas: 'brand history files' 'ratio settings settings';
+    padding: 11px 16px;
+    gap: 11px 15px;
+  }
+  .identity {
+    grid-area: brand;
+    gap: 11px;
+    padding: 0 8px 0 0;
+    width: auto;
+  }
+  .identity img {
+    width: 108px;
+  }
+  #historyActions {
+    grid-area: history;
+    border: 0;
+    padding: 0;
+    gap: 4px;
+  }
+  #historyActions #quickAdd {
+    display: inline-flex;
+    margin-left: 2px;
+  }
+  #filebar {
+    grid-area: files;
+  }
+  #ratioChoice {
+    grid-area: ratio;
+    justify-self: stretch;
+  }
+  #ratioChoice button {
+    width: auto;
+    flex: 1;
+    height: 30px;
+  }
+  .settings {
+    grid-area: settings;
+    gap: 14px;
+  }
+  .footerLabel {
+    order: -1;
+    max-width: none;
+  }
+  input#footer {
+    font-size: 16px;
+    height: 36px;
+  }
+}
+@media (max-width: 520px) {
+  .bar {
+    gap: 10px 8px;
+    padding: 10px 12px;
+  }
+  .identity {
+    padding: 0 6px 0 0;
+    gap: 6px;
+  }
+  .identity img {
+    width: 43px;
+  }
+  #historyActions {
+    gap: 1px;
+    justify-content: center;
+  }
+  #historyActions #quickAdd {
+    position: absolute;
+    bottom: 11px;
+    right: 12px;
+    width: 34px;
+    height: 34px;
+  }
+  #historyActions button,
+  #navToggle {
+    width: 32px;
+  }
+  .settings {
+    gap: 8px;
+    padding-right: 43px;
+  }
+  #ratioChoice button {
+    font-size: 13px;
+  }
+  #chooseColor {
+    gap: 5px;
+  }
+  #chooseColor .accentLabel {
+    display: none;
+  }
+}
+@media (max-width: 372px) {
+  .bar {
+    gap: 9px 5px;
+    padding: 9px 8px;
+  }
+  .identity {
+    gap: 3px;
+    padding: 0 4px 0 0;
+  }
+  .identity img {
+    width: 37px;
+  }
+  #navToggle,
+  #historyActions button {
+    width: 28px;
+    height: 32px;
+  }
+  #historyActions #quickAdd {
+    margin-left: 0;
+    bottom: 10px;
+    right: 8px;
+  }
+  #ratioChoice button {
+    font-size: 12px;
+  }
+  #chooseColor {
+    gap: 3px;
+  }
+  .settings {
+    gap: 4px;
+    padding-right: 39px;
+  }
+}

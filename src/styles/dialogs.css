@@ -1,0 +1,141 @@
+dialog {
+  padding: 0;
+  border: 1px solid var(--input-line);
+  border-radius: 19px;
+  width: min(1100px, 94vw);
+  max-width: none;
+  max-height: 90dvh;
+  color: var(--ink);
+  box-shadow:
+    0 25px 80px #17151b32,
+    0 4px 14px #17151b0a;
+  overflow: hidden;
+}
+dialog::backdrop {
+  background: #17151b5e;
+  backdrop-filter: blur(4px);
+}
+dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+.dialogHeader {
+  padding: 23px 28px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+#chooserTitle {
+  font-size: 26px;
+}
+#chooserHint {
+  max-width: min(65vw, 760px);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 14px;
+  color: var(--muted);
+  font-weight: 400;
+  display: block;
+  margin-top: 4px;
+}
+#categories {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow: auto;
+  padding: 0 28px 19px;
+  flex: none;
+  border-bottom: 1px solid var(--border);
+}
+.tab {
+  font-size: 15px;
+  font-weight: 500;
+  padding: 8px 13px;
+  color: var(--muted);
+  border-radius: 7px;
+}
+.tab[aria-pressed='true'] {
+  background: var(--ink);
+  color: white;
+  font-weight: 650;
+}
+#gallery {
+  background: var(--surface);
+  overflow-y: auto;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-content: start;
+  gap: 24px 19px;
+  padding: 24px 28px 30px;
+  min-height: 0;
+  scrollbar-width: thin;
+  overscroll-behavior: contain;
+}
+/* Keep the three text layouts together above the four research layouts. */
+@media (min-width: 751px) {
+  #templates {
+    max-width: min(94vw, 1020px, max(740px, calc(266vh - 665px)));
+  }
+  body:has([data-ratio='4:3'][aria-pressed='true']) #templates {
+    max-width: min(94vw, 1020px, max(740px, calc(200vh - 508px)));
+  }
+  #gallery {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+  }
+  .choice {
+    grid-column: span 3;
+  }
+  .choice[data-category='Text'] {
+    grid-column: span 4;
+  }
+}
+.choice {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  justify-content: flex-start;
+  align-items: flex-start;
+  gap: 9px;
+  font-size: 15px;
+  font-weight: 600;
+  text-align: left;
+  white-space: normal;
+  line-height: 1.22;
+}
+.choice .frame {
+  border-radius: 6px;
+  box-shadow: 0 2px 5px #17151b08;
+}
+.choice:hover {
+  color: var(--action);
+}
+.choice:hover .frame,
+.choice:focus-visible .frame {
+  outline: 2px solid var(--action);
+  outline-offset: 1px;
+}
+#snack {
+  position: fixed;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: 26px;
+  z-index: 12;
+  border-radius: 9px;
+  padding: 12px 18px;
+  background: var(--ink);
+  color: white;
+  font-size: 15px;
+  box-shadow: 0 5px 18px #17151b25;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  max-width: 95vw;
+}
+#snack button {
+  font-weight: 700;
+  color: white;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}

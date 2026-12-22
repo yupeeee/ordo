@@ -1,0 +1,75 @@
+# Developing ordo
+
+The repository is the website. The browser loads ES modules, CSS, fonts and artwork directly from the source tree. Publishing requires no build step.
+
+## Publish on GitHub Pages
+
+1. Extract the archive into a clean directory. Keep `index.html`, `.nojekyll`, `sw.js`, `manifest.webmanifest`, `src/`, `assets/` and `vendor/` at the repository root.
+2. Commit the complete tree to the publishing branch. Include file deletions when replacing a deployment so obsolete modules cannot remain on the site.
+3. Under **Settings → Pages**, choose **Deploy from a branch**, select the branch and **/(root)**, then save.
+4. Open the published site, create a slide and save a project. After the offline worker finishes installing, reload offline to check the cache.
+
+Paths are relative to the site root. The same tree works at a repository subpath such as `/ordo/`.
+
+## Develop locally
+
+Use Node.js 20 or newer and run `npm run dev`. Open [the local editor](http://127.0.0.1:4173/ordo/). The server bypasses the offline cache so a reload shows your changes. Set `PORT` to change the port.
+
+For a full check, install the test dependencies and run the test suites.
+
+```sh
+npm ci
+npm test
+npx playwright install chromium
+npm run test:browser
+```
+
+Set `CHROMIUM_PATH` to use an installed Chromium executable. The browser suite serves the site at `/ordo/` with the production worker. It checks desktop and mobile editing, file handling, offline use, citations and exports. It compares each slide and the exported PDF before and after a project or standalone HTML round trip in both aspect ratios.
+
+## Source map
+
+| Area | Start here |
+| --- | --- |
+| Page markup, controls and dialogs | `index.html` |
+| Hosted startup, paper search and installable app | `src/hosted/start.js`, `src/hosted/offline-index.js`, `manifest.webmanifest`, `sw.js` |
+| Editor startup and fonts | `src/main.js` |
+| Document state, outline, heading links and numbering | `src/deck/` |
+| Layouts, starting text and slide editors | `src/slides/registry.js` and the factories under `src/slides/` |
+| Slide tree, inspector, toolbar, preview and undo | `src/editor/` |
+| Text ranges and LaTeX | `src/text/` |
+| Paper lookup, citations and generated references | `src/citations/` |
+| Shared slide rendering and presentation controls | `src/render/`, `src/present.js` |
+| Project files, validation, local drafts and save destinations | `src/files/` |
+| Standalone HTML and PDF | `src/export/`, `src/hosted/portable-assets.js` |
+| Interface, slide and table styles | `src/styles/`, `src/slides/table/table.css` |
+| Branding, fonts, icons and paper data | `assets/` |
+
+## Layouts
+
+The registry defines the gallery order and supplies the names used by the inspector and slide tree. The deck protects Title, Outline and one Section. Section titles drive the outline, and citations generate reference pages.
+
+| Layout | Stored ID | Module under `src/slides/` |
+| --- | --- | --- |
+| Title | `title` | `title/title.js` |
+| Outline | `outline` | `outline.js` |
+| Section | `section` | `section.js` |
+| List | `text` | `points.js` |
+| Columns | `columns` | `points.js` |
+| Statement | `statement` | `statement.js` |
+| Equation | `equation` | `equations.js` |
+| Table | `table` | `table/table.js` |
+| Figure with text | `figure` | `figures.js` |
+| Figure grid | `pair` | `figures.js` |
+
+Use `statement.js` as a starting point for a new layout. Define the fields and renderer, then register the factory in `registerSlideTypes()`. Supply custom validation, editing or text enumeration for dynamic content. Check clearing, saving, loading and both aspect ratios. The preview, thumbnails, presentation and PDF share a 960-unit canvas with heights of 540 or 720.
+
+## Files and offline use
+
+- A `.ordo` project stores the authored slides, settings and active selection. Shared image data is stored once. Project files and browser drafts use the same deck validator. File handles stay in browser storage.
+- Standalone HTML embeds the editor, fonts, artwork, KaTeX and presentation data. Keep imports reachable from `src/main.js` static, relative and inside `src/`. The offline paper catalog stays on the website. Cited metadata travels with the presentation.
+- Run `npm run precache` after adding, renaming or removing a runtime file. Commit the generated `src/hosted/precache.js`. Paper pack filenames include a content digest, so update the pack directory when replacing a pack.
+- Run `npm run release` to regenerate the offline inventory and create `releases/ordo-pages.zip`. The archive includes the source, documentation and tests. Installed dependencies and local output stay outside the archive.
+
+## Credits
+
+Font notices are in `assets/fonts/`. KaTeX and es-module-lexer licenses are in `vendor/katex/LICENSE` and `vendor/es-module-lexer/LICENSE`. See `src/hosted/sources.txt` for bibliography sources and coverage.

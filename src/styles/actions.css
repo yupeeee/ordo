@@ -1,0 +1,124 @@
+.addDock {
+  border-top: 1px solid var(--border);
+  padding: 15px 16px max(15px, env(safe-area-inset-bottom));
+  background: #fff;
+  flex: none;
+}
+#addSlide {
+  width: 100%;
+  min-width: 0;
+  font-size: 15px;
+  letter-spacing: -0.015em;
+  height: 42px;
+  padding: 0 8px;
+  gap: 7px;
+  background: var(--ink);
+  border-radius: 10px;
+  font-weight: 600;
+}
+#addSlide:hover {
+  background: var(--action);
+}
+#addSlide .ico {
+  width: 18px;
+  height: 18px;
+}
+
+/* File operations */
+#fileStatus {
+  padding: 24px 26px 19px;
+  border: none;
+  border-radius: 16px;
+  width: min(400px, 92vw);
+  box-shadow: 0 24px 75px #17151b29;
+}
+#fileTitle {
+  font-size: 24px;
+  letter-spacing: -0.035em;
+}
+#fileNote {
+  margin: 9px 0 16px;
+  color: var(--muted);
+  font-size: 16px;
+}
+#fileProgress {
+  width: 100%;
+  height: 6px;
+  display: block;
+  accent-color: var(--action);
+}
+#fileCancel {
+  float: right;
+  margin: 12px -8px -3px 0;
+}
+#fileCancel:hover {
+  background: var(--soft);
+}
+#fileStatus::backdrop {
+  background: #17151b38;
+  backdrop-filter: blur(3px);
+}
+.pdfStage {
+  position: fixed;
+  left: -5000px;
+  top: 0;
+  pointer-events: none;
+  z-index: -8;
+  width: 960px;
+  height: 720px;
+  contain: layout style;
+}
+
+/* Slide rail */
+#slideCount,
+#emphasisCount {
+  display: inline-grid;
+  place-items: center;
+  font-weight: 600;
+  font-size: 12px;
+  letter-spacing: 0;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  min-width: 21px;
+  height: 20px;
+  padding: 0 5px;
+  border-radius: 6px;
+  background: var(--soft);
+}
+#tray .trayTop .tool {
+  width: 30px;
+  height: 31px;
+  color: var(--muted);
+  background: transparent;
+}
+#tray .trayTop .tool:hover:not(:disabled),
+#tray #outlineToggle[aria-expanded='true'] {
+  background: var(--tint);
+  color: var(--action);
+}
+#tray .trayTop .tool .ico {
+  width: 18px;
+  stroke-width: 1.9;
+}
+@media (min-width: 851px) and (max-width: 1100px) {
+  #tray .trayTop {
+    padding: 14px 6px 8px 11px;
+  }
+  #tray .trayTop .tool {
+    width: 25px;
+  }
+  #strip .thumb {
+    padding: 9px 9px 9px 1px;
+    gap: 7px 4px;
+  }
+  #strip .thumbLabel {
+    font-size: 12.5px;
+  }
+  #strip .lockMark {
+    bottom: 11px;
+    right: 8px;
+  }
+  .addDock {
+    padding: 11px;
+  }
+}

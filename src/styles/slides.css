@@ -1,0 +1,97 @@
+.paper {
+  --ink: var(--slide-ink);
+  width: 960px;
+  height: 540px;
+  background: #fff;
+  position: absolute;
+  top: 0;
+  left: 0;
+  overflow: hidden;
+  transform-origin: 0 0;
+  color: var(--ink);
+  text-rendering: optimizeLegibility;
+  font-family: Pretendard, Arial, sans-serif;
+  font-kerning: normal;
+  font-variant-numeric: normal;
+  font-size: 0;
+  line-height: 1;
+  letter-spacing: 0;
+  isolation: isolate;
+}
+.zone {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.zone .content {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  word-break: keep-all;
+  flex: none;
+  width: 100%;
+  min-width: 0;
+}
+/* Contact details in the same typewriter face as LaTeX texttt. */
+.paper .contactEmail .content {
+  font-family: KaTeX_Typewriter, ui-monospace, monospace;
+  letter-spacing: 0;
+  font-variant-ligatures: none;
+}
+.figure {
+  position: absolute;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+}
+.figure img {
+  display: block;
+  height: 100%;
+  width: 100%;
+  max-height: 100%;
+  min-height: 0;
+  object-fit: contain;
+}
+.figure.empty {
+  border: 1.5px dashed #c8cfdc;
+  color: #697385;
+  font-weight: 400;
+  background: #f8f9fc;
+  font-size: 20px;
+  letter-spacing: -0.02em;
+}
+#preview .figure.empty {
+  cursor: pointer;
+}
+#preview .figure.empty:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+#notice {
+  position: absolute;
+  font-size: 14px;
+  line-height: 1.25;
+  color: #924609;
+  text-align: center;
+  text-wrap: balance;
+}
+#notice:not(:empty) {
+  left: 5%;
+  right: 5%;
+  bottom: 7px;
+  background: var(--back);
+  border-radius: 6px;
+  padding: 2px;
+}
+.frame {
+  position: relative;
+  width: 100%;
+  aspect-ratio: var(--format, 16/9);
+  overflow: hidden;
+  background: white;
+  outline: 1px solid var(--input-line);
+  border-radius: 4px;
+  flex: none;
+  pointer-events: none;
+  display: block;
+}

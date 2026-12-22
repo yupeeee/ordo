@@ -1,0 +1,125 @@
+/* --action styles the editor, --accent styles the current deck. */
+:root {
+  --action: #d90b40;
+  --accent: #d90b40;
+  --ink: #17151b;
+  --slide-ink: var(--ink);
+  --paper: #ffffff;
+  --action-hover: #be0938;
+  --body: #39363e;
+  --muted: #69656f;
+  --placeholder: #75707a;
+  --subtle: #bdb9c1;
+  --input-line: #dcd9df;
+  --border: #e7e4e9;
+  --soft: #f1eff2;
+  --back: #f6f5f7;
+  --surface: #f8f7f9;
+  --tint-faint: #fff8fa;
+  --tint: #fff0f4;
+  --tint-strong: #ffe3eb;
+  --tint-line: #f6bdcc;
+  --focus: #e34a72;
+  --focus-ring: #d90b4016;
+  --side: clamp(310px, 23.4vw, 400px);
+  --gutter: clamp(20px, 1.66vw, 32px);
+  accent-color: var(--action);
+}
+::selection {
+  background: #d90b4024;
+}
+* {
+  box-sizing: border-box;
+}
+[hidden] {
+  display: none !important;
+}
+body {
+  margin: 0;
+  background: var(--back);
+  color: var(--ink);
+  font:
+    16px/1.35 Pretendard,
+    Arial,
+    sans-serif;
+  letter-spacing: -0.018em;
+  -webkit-font-smoothing: antialiased;
+}
+button,
+textarea,
+input,
+select {
+  font: inherit;
+  letter-spacing: inherit;
+  color: inherit;
+}
+button {
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  white-space: nowrap;
+  touch-action: manipulation;
+}
+button:disabled {
+  cursor: default;
+  opacity: 0.38;
+}
+button:focus-visible,
+summary:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+button:not(:disabled):active {
+  transform: translateY(1px);
+}
+svg.ico {
+  display: block;
+  flex: none;
+  width: 19px;
+  height: 19px;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+input,
+textarea {
+  min-width: 0;
+}
+input[type='text'],
+textarea {
+  display: block;
+  width: 100%;
+  background: var(--paper);
+  border: 1px solid var(--input-line);
+  border-radius: 9px;
+  padding: 11px 12px;
+  font-weight: 400;
+  line-height: 1.38;
+  font-size: 16px;
+  transition:
+    border-color 0.12s,
+    box-shadow 0.12s;
+  outline: 0;
+  color: var(--ink);
+  -webkit-appearance: none;
+}
+input::placeholder,
+textarea::placeholder {
+  color: var(--placeholder);
+  opacity: 1;
+}
+textarea {
+  resize: vertical;
+  min-height: 70px;
+}
+:is(input[type='text'], textarea):focus {
+  border-color: var(--action);
+  box-shadow: 0 0 0 3px var(--focus-ring);
+}

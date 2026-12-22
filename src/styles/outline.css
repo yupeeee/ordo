@@ -1,0 +1,291 @@
+/* Keep the thumbnails at their original width as the outline opens. */
+.trayRail {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  position: relative;
+}
+#outlineEditor {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  background: white;
+  border-left: 1px solid var(--border);
+}
+.outlineHeader,
+.outlineTools {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex: none;
+}
+.outlineHeader {
+  padding: 14px 18px 9px 21px;
+}
+.outlineHeader h2 {
+  font-size: 22px;
+  letter-spacing: -0.04em;
+}
+#outlineDone,
+.openOutlineButton {
+  font-size: 15px;
+  font-weight: 650;
+  border-radius: 7px;
+  color: var(--action);
+  background: var(--tint);
+  padding: 7px 13px;
+}
+#outlineDone:hover,
+.openOutlineButton:hover {
+  background: var(--tint-strong);
+}
+.openOutlineButton {
+  justify-content: space-between;
+  padding: 10px 12px;
+  width: 100%;
+  margin: 14px 0 16px;
+}
+.openOutlineButton .ico {
+  width: 16px;
+  height: 16px;
+}
+.outlineTools {
+  padding: 3px 15px 10px 14px;
+  border-bottom: 1px solid var(--border);
+}
+#newHeading {
+  font-size: 14px;
+  font-weight: 600;
+  gap: 5px;
+  min-height: 32px;
+  padding: 4px 7px;
+  color: var(--action);
+  border-radius: 7px;
+}
+#newHeading .ico {
+  width: 16px;
+  height: 16px;
+  stroke-width: 2.25;
+}
+#newHeading:hover {
+  background: var(--tint);
+}
+.indentTools {
+  display: flex;
+  gap: 2px;
+}
+.indentTools .tool .ico {
+  width: 18px;
+  height: 18px;
+}
+#outlineRows {
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-width: thin;
+  overscroll-behavior: contain;
+  padding: 11px 12px 30px;
+  scroll-padding-block: 14px 34px;
+}
+.outlineRow {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(28px, auto) minmax(0, 1fr) 24px;
+  align-items: start;
+  padding: 4px 4px 4px 10px;
+  border-radius: 8px;
+  gap: 4px;
+  min-width: 0;
+  margin-top: 9px;
+}
+.outlineRow:first-child {
+  margin-top: 0;
+}
+.outlineNumberLabel {
+  display: block;
+  line-height: 23px;
+  font-size: 16px;
+  font-weight: 650;
+  color: var(--action);
+  padding-top: 6px;
+  cursor: text;
+  font-variant-numeric: tabular-nums;
+}
+.outlineRow.childHeading {
+  padding-left: 34px;
+  grid-template-columns: minmax(37px, auto) minmax(0, 1fr) 24px;
+  margin-top: 0;
+  padding-block: 2px;
+}
+.childHeading .outlineNumberLabel {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--placeholder);
+}
+#outlineEditor .outlineInput {
+  font:
+    650 18px/23px Pretendard,
+    Arial,
+    sans-serif;
+  letter-spacing: -0.027em;
+  display: block;
+  resize: none;
+  padding: 6px 0;
+  min-height: 35px;
+  width: 100%;
+  border: 0;
+  background: transparent;
+  overflow-y: hidden;
+  outline: none;
+  box-shadow: none;
+  caret-color: var(--action);
+  color: var(--ink);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+#outlineEditor .childHeading .outlineInput {
+  font-size: 16px;
+  letter-spacing: -0.019em;
+  font-weight: 450;
+  color: var(--body);
+}
+#outlineEditor .outlineInput::placeholder {
+  color: var(--placeholder);
+  font-weight: 400;
+}
+.outlineRow:hover {
+  background: var(--surface);
+}
+.outlineRow:focus-within,
+.outlineRow.current {
+  background: var(--tint);
+}
+.outlineRow:focus-within {
+  box-shadow: inset 0 0 0 1px var(--tint-line);
+}
+.current .outlineNumberLabel {
+  color: var(--action);
+}
+.outlineRow .removeHeading {
+  height: 26px;
+  width: 24px;
+  margin-top: 5px;
+  border-radius: 6px;
+  color: var(--placeholder);
+  opacity: 0;
+}
+.outlineRow:hover .removeHeading,
+.outlineRow:focus-within .removeHeading,
+.outlineRow.current .removeHeading {
+  opacity: 1;
+}
+.outlineRow .removeHeading .ico {
+  width: 15px;
+  height: 15px;
+}
+.outlineRow .removeHeading:hover {
+  background: var(--border);
+  color: var(--ink);
+}
+#outlineRows.wholeOutline .outlineRow {
+  background: var(--tint-strong);
+}
+.outlineHelp {
+  padding: 15px 18px 16px;
+  border-top: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 13px;
+  flex: none;
+}
+.outlineHelp > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px 12px;
+}
+.outlineHelp span {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-weight: 500;
+}
+.outlineHelp kbd {
+  font:
+    600 12px/1.45 Pretendard,
+    Arial,
+    sans-serif;
+  color: var(--body);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--surface);
+  padding: 0 5px;
+}
+.outlineHelp p {
+  font-size: 14px;
+  line-height: 1.4;
+  margin: 11px 0 0;
+}
+@media (min-width: 851px) {
+  #app.outlineOpen {
+    grid-template:
+      'bar bar' auto 'rail work' minmax(0, 1fr) / calc(var(--rail) + clamp(312px, 25vw, 425px))
+      minmax(0, 1fr);
+  }
+  .outlineOpen .trayRail {
+    width: var(--rail);
+    flex: none;
+  }
+  .outlineOpen #panel {
+    display: none;
+  }
+  .outlineOpen #snack {
+    left: auto;
+    right: 20px;
+    transform: none;
+  }
+}
+@media (min-width: 851px) and (max-width: 1100px) {
+  .trayTop h2 {
+    font-size: 17px;
+    gap: 5px;
+  }
+  .outlineHelp {
+    padding-inline: 13px;
+  }
+  .outlineHelp > div {
+    gap: 8px;
+  }
+  .outlineOpen #theater {
+    padding-inline: 12px;
+  }
+}
+@media (max-width: 850px) {
+  .outlineOpen #tray {
+    width: min(436px, 100vw);
+  }
+  .outlineOpen .trayRail {
+    display: none;
+  }
+  .outlineOpen #outlineEditor {
+    border-left: 0;
+  }
+}
+@media (max-height: 550px) {
+  .outlineHelp {
+    display: none;
+  }
+  .outlineHeader {
+    padding-block: 7px 4px;
+  }
+  .outlineTools {
+    padding-block: 0 6px;
+  }
+}
+@media (pointer: coarse) {
+  .outlineRow .removeHeading {
+    opacity: 1;
+  }
+}
