@@ -1,4 +1,4 @@
-// Project IDs, browser draft slots and private save targets use independent tokens.
+// Project IDs and private save targets use independent tokens.
 const fileToken = () =>
   Array.from(crypto.getRandomValues(new Uint8Array(16)), (v) =>
     v.toString(16).padStart(2, '0'),

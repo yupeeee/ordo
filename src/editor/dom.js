@@ -56,7 +56,7 @@ const icons = {
   left: '<path d="M20 12H4m7-7-7 7 7 7"/>',
   right: '<path d="M4 12h16m-7-7 7 7-7 7"/>',
   x: '<path d="M6 6l12 12M6 18 18 6"/>',
-  save: '<path d="M20 12a8 8 0 1 1-5-7.4M8.5 11.5l3.3 3.3 8.4-10"/>',
+  info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>',
   picture:
     '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="9" r="1.5"/><path d="m4 18 5-5 3 3 4-5 5 5"/>',
 };

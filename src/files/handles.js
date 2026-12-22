@@ -1,7 +1,6 @@
 import { deck } from '../deck/model.js';
 import { $, elem } from '../editor/dom.js';
-import { fileToken, isFileToken } from './tokens.js';
-import { localDB, storageRoot } from './drafts.js';
+import { fileToken } from './tokens.js';
 
 function portableName(extension) {
   const title = deck.slides[0].fields.title;
@@ -28,60 +27,26 @@ function downloadBlob(blob, name) {
   link.remove();
   setTimeout(() => URL.revokeObjectURL(url), 60000);
 }
-// Handles are browser-local. Each draft owns a private key, which follows
-// Undo/Redo across loads but is never exported or accepted from imported HTML.
+// Keep handles in this tab. The key follows Undo/Redo across loads.
 const fileTargets = new Map();
-const fileTargetKey = (id) => 'ordo-target:' + storageRoot + ':' + id;
 const activeFile = () => fileTargets.get(deck.fileTargetId);
 
 let saveTitle;
 
 function initHandles() {
   saveTitle = $('saveProject').title;
+  deck.fileTargetId = fileToken();
+  updateFileTarget();
 }
 
 function updateFileTarget() {
   const target = activeFile();
-  if (target?.signature) deck.fileRevision = target.signature;
-  else delete deck.fileRevision;
   document.title = (target?.handle?.name || 'Slide editor') + ' — ordo';
   $('saveProject').title = target ? 'Save to ' + target.handle.name + ' (⌘S / Ctrl+S)' : saveTitle;
 }
-async function initFileTarget() {
-  if (!isFileToken(deck.fileTargetId)) deck.fileTargetId = fileToken();
-  else if (localDB) {
-    const id = deck.fileTargetId;
-    try {
-      const stored = await new Promise((resolve, reject) => {
-        const req = localDB.transaction('decks').objectStore('decks').get(fileTargetKey(id));
-        req.onsuccess = () => resolve(req.result);
-        req.onerror = () => reject(req.error);
-      });
-      // Another tab may have saved a different revision, or Save As may have
-      // switched the destination while browser storage was unavailable.
-      if (
-        stored?.handle?.kind === 'file' &&
-        /\.ordo$/i.test(stored.handle.name) &&
-        stored.signature &&
-        stored.signature === deck.fileRevision &&
-        typeof stored.handle.createWritable === 'function'
-      )
-        fileTargets.set(id, stored);
-    } catch {}
-  }
-  updateFileTarget();
-}
 function rememberFile(target) {
-  const id = deck.fileTargetId;
-  fileTargets.set(id, target);
+  fileTargets.set(deck.fileTargetId, target);
   updateFileTarget();
-  // Some contexts can write a file but cannot store its handle. In that case
-  // the chosen file still works until this editor tab is closed.
-  if (localDB)
-    try {
-      const tx = localDB.transaction('decks', 'readwrite');
-      tx.objectStore('decks').put(target, fileTargetKey(id));
-    } catch {}
 }
 async function fileSignature(blob) {
   if (!crypto.subtle) return null;
@@ -209,7 +174,6 @@ export {
   downloadBlob,
   fileError,
   fileSignature,
-  initFileTarget,
   initHandles,
   portableName,
   rememberFile,

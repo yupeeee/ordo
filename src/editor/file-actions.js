@@ -10,7 +10,6 @@ import { closePop, refreshGlobal } from './toolbar.js';
 import { setTrayMobile } from './tree.js';
 import { exportPdfDocument } from '../export/pdf/writer.js';
 import { exportStandalone } from '../export/standalone.js';
-import { save } from '../files/drafts.js';
 import {
   activeFile,
   canceledPicker,
@@ -111,7 +110,6 @@ function openProject(file, launchHandle = null) {
       const next = await readPortable(source, progress);
       const signature = handle && /\.ordo$/i.test(handle.name) ? await fileSignature(source) : null;
       if (signal.aborted) return;
-      save();
       closeOutline();
       const before = deck;
       next.fileTargetId = fileToken();
@@ -171,7 +169,6 @@ function initFiles() {
     if (!isReady || fileTask) return;
     closePop();
     closeOutline();
-    save();
     replaceDeck(starter());
     deck.fileTargetId = fileToken();
     updateFileTarget();
@@ -225,8 +222,7 @@ function initFiles() {
   });
 }
 
-// A launch from the installed app gets its own draft and starts with a
-// clean history only when the selected file actually opened.
+// Start with a clean history only when the launched file actually opened.
 async function openLaunchedProject(h, isFirstLaunch) {
   if (fileTask || document.querySelector('dialog[open]') || isPresenting()) {
     toast('Finish the current action and use Load to open your project.');

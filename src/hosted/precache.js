@@ -39,7 +39,6 @@ self.ordoFiles = [
   "src/export/pdf/page.js",
   "src/export/pdf/writer.js",
   "src/export/standalone.js",
-  "src/files/drafts.js",
   "src/files/handles.js",
   "src/files/project.js",
   "src/files/tokens.js",

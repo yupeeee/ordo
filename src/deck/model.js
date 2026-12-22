@@ -29,8 +29,7 @@ const isContent = (s) => !isDivider(s) && !catalog[s.id].cover && !isOutline(s);
 
 function starter() {
   const slides = [...fixedOpening, 'section'].map(createSlide);
-  // Only the opening example needs guidance. Leave headings created from an
-  // outline, imported documents and restored drafts exactly as authored.
+  // Only the opening example needs guidance. Keep authored headings as entered.
   slides.at(-1).fields.subs = starterSubsections.join('\n');
   for (const s of slides) s.required = true;
   return {

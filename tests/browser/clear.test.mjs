@@ -84,10 +84,10 @@ test('Structural selections are protected and linked slide content clears indepe
   assert.equal(deck.slides[2].fields.subs, 'Evaluation');
   assert.equal(deck.slides[3].fields.body, 'Keep this slide.');
   assert.equal(deck.slides[4].fields.p3, '');
+  await page.fill('#fields [data-key=h1]', 'New point');
   await page.reload();
   await ready(page);
-  assert.ok(await page.isDisabled('#clearSlide'));
-  await page.fill('#fields [data-key=h1]', 'New point');
+  assert.equal(await page.textContent('#slideCount'), '3');
   await load(page, file);
   assert.ok(await page.isDisabled('#clearSlide'));
   assert.match(await page.textContent('#preview'), /Evaluation/);
@@ -148,7 +148,7 @@ test('Clear all stays within the inspector and quick Undo works on a narrow scre
     await settled(page);
     const bounds = await page.locator('#clearSlide').boundingBox();
     const status = await page.locator('#saveIndicator').boundingBox();
-    assert.ok(status.height < 25, 'Draft status wraps at ' + width);
+    assert.ok(status.height < 25, 'Save reminder wraps at ' + width);
     assert.ok(
       status.x + status.width <= bounds.x && bounds.x + bounds.width <= width,
       String(width),

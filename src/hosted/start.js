@@ -1,6 +1,5 @@
 // Only this static site has a web manifest and a persistent offline cache.
 // Standalone exports do not include this script, its service worker or the index.
-import { fileToken, isFileToken } from '../files/tokens.js';
 import { startEditor } from '../main.js';
 import { portableAssets } from './portable-assets.js';
 
@@ -13,16 +12,6 @@ async function readIndex(name) {
 async function createHost() {
   const root = new URL('./', location.href);
   const launch = new URLSearchParams(location.search).get('open') === 'ordo';
-  let slot = root.pathname;
-  if (launch) {
-    // Finder launches are independent of the draft in a regular browser tab.
-    const current = history.state?.ordoLaunch;
-    const token = isFileToken(current) ? current : fileToken();
-    slot += ':file:' + token;
-    try {
-      history.replaceState({ ...history.state, ordoLaunch: token }, '');
-    } catch {}
-  }
   const packs = new Map();
   // A missing paper index must never block opening a presentation.
   let catalog = null,
@@ -84,7 +73,7 @@ async function createHost() {
         );
     });
   }
-  return { slot, load, start, catalog, portableAssets };
+  return { load, start, catalog, portableAssets };
 }
 
 window.ordoHosted = await createHost();

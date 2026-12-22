@@ -31,17 +31,14 @@ import {
   showSlide,
   syncTreeSelection,
 } from './tree.js';
-import { scheduleDraft } from '../files/drafts.js';
 
-// Respond to edits and selection changes in one place. A selection change
-// may update the local draft without creating an undo entry.
+// Selection changes update the current history snapshot without adding an undo entry.
 function changed(immediate = false, edit = true) {
   if (committingReference) return;
   updateClearSlide();
   scheduleReferences();
   updateFormatLater();
   trackHistory(immediate, edit);
-  scheduleDraft(immediate);
 }
 
 function selectSlide(n, all = false, init = false, target = null) {

@@ -20,11 +20,11 @@ test('New decks show editable subsection examples that can be removed, saved and
   await subs.fill('Background\nApproach');
   await settled(page);
   assert.deepEqual(await headings(page), ['Background', 'Approach']);
-  await ready(page);
   await page.reload();
   await ready(page);
-  assert.deepEqual(await headings(page), ['Background', 'Approach']);
+  assert.deepEqual(await headings(page), examples);
 
+  await slide(page, 2).click();
   await subs.fill('');
   await settled(page);
   assert.deepEqual(await headings(page), []);

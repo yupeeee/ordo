@@ -9,7 +9,6 @@ import { changed, rememberFocus, restoreFocus, selectSlide } from './session.js'
 import { isReady } from './status.js';
 import { closePop, refreshGlobal } from './toolbar.js';
 import { collapsedSections, drag, restoreSubsection, treeTarget } from './tree.js';
-import { save } from '../files/drafts.js';
 import { updateFileTarget } from '../files/handles.js';
 
 // Snapshots copy the editable data while sharing immutable strings, including image URLs.
@@ -73,7 +72,6 @@ function replayEdit(redo = false) {
     folded = new Set(deck.slides.filter((s) => collapsedSections.has(s)).map((s) => s.sectionKey));
   if ($('gridDialog')?.open) $('gridDialog').close();
   $('snack').hidden = true;
-  if (deck.openedId !== from.at(-1).openedId) save();
   to.push(copyDraft(deck));
   replaceDeck(from.pop());
   updateFileTarget();

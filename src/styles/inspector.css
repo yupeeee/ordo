@@ -130,12 +130,6 @@
   width: 16px;
   height: 16px;
 }
-#saveIndicator[data-state='error'] {
-  color: #a32523;
-}
-#saveIndicator[data-state='ok'] .ico {
-  color: var(--action);
-}
 #clearSlide {
   flex: none;
   min-height: 34px;

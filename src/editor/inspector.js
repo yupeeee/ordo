@@ -12,7 +12,6 @@ import { repaint } from './preview.js';
 import { activeReference, showReferencePanel } from './references.js';
 import { changed, selectSlide } from './session.js';
 import { treeTarget } from './tree.js';
-import { save } from '../files/drafts.js';
 import { constrainMath } from '../render/math.js';
 import { appendRich } from '../render/rich-text.js';
 import { catalog } from '../slides/catalog.js';
@@ -230,7 +229,6 @@ function textField(f, s) {
     changed();
     repaint();
   });
-  control.addEventListener('change', save);
   label.append(caption, control);
   if (f.key === 'formula') {
     control.classList.add('latexSource');

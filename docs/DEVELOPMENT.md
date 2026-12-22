@@ -39,7 +39,7 @@ Set `CHROMIUM_PATH` to use an installed Chromium executable. The browser suite s
 | Text ranges and LaTeX | `src/text/` |
 | Paper lookup, citations and generated references | `src/citations/` |
 | Shared slide rendering and presentation controls | `src/render/`, `src/present.js` |
-| Project files, validation, local drafts and save destinations | `src/files/` |
+| Project files, validation and save destinations | `src/files/` |
 | Standalone HTML and PDF | `src/export/`, `src/hosted/portable-assets.js` |
 | Interface, slide and table styles | `src/styles/`, `src/slides/table/table.css` |
 | Branding, fonts, icons and paper data | `assets/` |
@@ -65,7 +65,7 @@ Use `statement.js` as a starting point for a new layout. Define the fields and r
 
 ## Files and offline use
 
-- A `.ordo` project stores the authored slides, settings and active selection. Shared image data is stored once. Project files and browser drafts use the same deck validator. File handles stay in browser storage.
+- A `.ordo` project stores the authored slides, settings and active selection. Shared image data is stored once. The editor keeps edits and file handles in memory for the current session. Each fresh page load opens the starter presentation or the deck embedded in a standalone HTML file.
 - Standalone HTML embeds the editor, fonts, artwork, KaTeX and presentation data. Keep imports reachable from `src/main.js` static, relative and inside `src/`. The offline paper catalog stays on the website. Cited metadata travels with the presentation.
 - Run `npm run precache` after adding, renaming or removing a runtime file. Commit the generated `src/hosted/precache.js`. Paper pack filenames include a content digest, so update the pack directory when replacing a pack.
 - Run `npm run release` to regenerate the offline inventory and create `releases/ordo-pages.zip`. The archive includes the source, documentation and tests. Installed dependencies and local output stay outside the archive.

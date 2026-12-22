@@ -3,7 +3,6 @@ import { copyDraft } from '../../editor/history.js';
 import { textField } from '../../editor/inspector.js';
 import { repaint } from '../../editor/preview.js';
 import { changed } from '../../editor/session.js';
-import { save } from '../../files/drafts.js';
 import { catalog } from '../catalog.js';
 import {
   adjustGridSourceMarks,
@@ -269,7 +268,6 @@ function tableEditor(s) {
           input.title = input.value;
           commit();
         };
-        input.onchange = save;
         input.onkeydown = (e) => {
           if (e.key === 'Enter' && !e.isComposing && !e.ctrlKey && !e.altKey && !e.metaKey) {
             e.preventDefault();

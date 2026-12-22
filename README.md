@@ -17,4 +17,4 @@
 
 On the title slide or a content slide, **Clear all** removes the content and keeps the layout. **Undo** restores the content.
 
-**Save** creates an editable `.ordo` file. Reopen it with **Load**. The arrow beside **Save** lets you export a PDF or standalone HTML, or start a new presentation.
+Each new tab or reload starts with the starter presentation. Use **Save** before closing or reloading to keep your work in an editable `.ordo` file. Reopen it with **Load**. The arrow beside **Save** lets you export a PDF or standalone HTML, or start a new presentation.

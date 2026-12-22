@@ -1,14 +1,12 @@
 import { buildPositions } from '../deck/derive.js';
 import { deck } from '../deck/model.js';
 import { imageKeys } from '../slides/figure-layout.js';
-import { embeddedId, save } from './drafts.js';
 import { fileError } from './handles.js';
 import { fileToken } from './tokens.js';
 import { decodeProject, PROJECT_VERSION } from './validation.js';
 
 function projectRecord(standalone = false) {
   buildPositions();
-  save();
   const { version, active, settings, slides } = deck;
   const record = {
     format: standalone ? 'ordo-slides' : 'ordo-project',
@@ -64,9 +62,7 @@ async function readPortable(file, progress) {
       if (end < 0) throw Error('Truncated file');
       text = text.slice(start, end);
     }
-    const record = decodeProject(text);
-    next = record.deck;
-    if (embeddedId && record.id !== embeddedId) next.openedId = record.id;
+    next = decodeProject(text).deck;
   } catch (e) {
     if (e.userMessage) throw e;
     throw fileError(

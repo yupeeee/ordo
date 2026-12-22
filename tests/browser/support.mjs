@@ -79,7 +79,6 @@ async function openEditor(t, browser, { worker = false } = {}) {
 
 export async function ready(page) {
   await page.waitForSelector('#app:not([inert]) #preview .paper');
-  await page.waitForSelector('#saveIndicator[data-state="ok"]');
   await settled(page);
 }
 

@@ -7,7 +7,6 @@ import { outputIndex, selectOutput, syncReferenceView } from './editor/reference
 import { isReady } from './editor/status.js';
 import { closePop } from './editor/toolbar.js';
 import { drag, setTrayMobile } from './editor/tree.js';
-import { save } from './files/drafts.js';
 import { paintOutput } from './render/references.js';
 
 function initPresentation() {
@@ -112,7 +111,6 @@ function initPresentation() {
     setTrayMobile(false);
     closePop();
     $('snack').hidden = true;
-    save();
     stage.hidden = false;
     native = false;
     swiped = false;

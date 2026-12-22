@@ -72,6 +72,30 @@ test('New presentation restores the Cherry title example without changing saved 
   assert.equal(await pressed('Emerald'), 'true');
 });
 
+test('New tabs and reloads start fresh without storing browser drafts', async (t) => {
+  const { page } = await openEditor(t);
+  const title = '#fields [data-key="title"]';
+  await page.fill(title, 'Work in progress');
+  await page.fill('#footer', 'Private notes');
+  await add(page, 'statement');
+
+  const other = await page.context().newPage();
+  await other.goto(page.url());
+  await ready(other);
+  assert.equal(await other.inputValue(title), 'Write your title here');
+  assert.equal(await other.textContent('#slideCount'), '3');
+  assert.equal(await page.textContent('#slideCount'), '4');
+
+  await page.reload();
+  await ready(page);
+  assert.equal(await page.inputValue(title), 'Write your title here');
+  assert.equal(await page.inputValue('#footer'), '');
+  assert.equal(await page.textContent('#slideCount'), '3');
+  assert.ok(await page.isDisabled('#undo'));
+  assert.equal(await page.evaluate(() => localStorage.length), 0);
+  assert.deepEqual(await page.evaluate(() => indexedDB.databases()), []);
+});
+
 test('Starter content fits each layout at both aspect ratios', async (t) => {
   const { page } = await openEditor(t);
   for (const id of layouts) await add(page, id);
@@ -140,7 +164,7 @@ test('Outline, heading links, formatting, undo, redo and presentation navigation
   assert.equal(await page.locator('#slideCount').textContent(), '3');
 });
 
-test('Offline citations, generated References, tables and draft recovery', async (t) => {
+test('Offline citations, generated References and tables survive a project round trip', async (t) => {
   const { page, temp } = await openEditor(t);
   await add(page, 'table');
   await page.click('#gridPaste');
@@ -177,9 +201,10 @@ test('Offline citations, generated References, tables and draft recovery', async
     // The existing editor creates a References page at the second distinct paper.
     assert.equal(await page.locator('.referenceThumb').count(), row - 1);
   }
-  await page.waitForSelector('#saveIndicator[data-state="ok"]');
+  const project = await download(page, 'saveProject', join(temp, 'cited.ordo'));
   await page.reload();
   await ready(page);
+  await load(page, project);
   assert.equal(await cell.inputValue(), 'One | two');
   assert.equal(await page.locator('#preview a.citationLink').count(), 2);
   await page.click('.referenceThumb');
@@ -262,6 +287,10 @@ test('Project media, equations, import, editable offline HTML and PDF', async (t
   assert.equal(await offline.inputValue('#fields [data-key="title"]'), title);
   await offline.fill('#fields [data-key="title"]', title + ' revisited');
   const second = await download(offline, 'exportHTML', join(temp, 'edited.html'));
+  await offline.reload();
+  await ready(offline);
+  await slide(offline, 0).click();
+  assert.equal(await offline.inputValue('#fields [data-key="title"]'), title);
   await offline.goto(pathToFileURL(second).href);
   await ready(offline);
   assert.equal(await offline.inputValue('#fields [data-key="title"]'), title + ' revisited');
@@ -352,13 +381,12 @@ test('Drag and fold slides, insert OpenReview BibTeX and reuse the citation offl
   assert.equal(await page.locator('.referenceThumb').count(), 0);
 });
 
-test('Simulated .ordo launch, file handle saves, conflict detection and independent drafts', async (t) => {
+test('Simulated .ordo launch, explicit reopening and file conflict detection', async (t) => {
   const { page, temp } = await openEditor(t);
   const title = '#fields [data-key="title"]';
   await page.fill(title, 'Original file');
   const bytes = await readFile(await download(page, 'saveProject', join(temp, 'original.ordo')));
-  await page.fill(title, 'Browser draft');
-  await ready(page);
+  await page.fill(title, 'Unsaved edits');
 
   // Simulate the OS handoff using a real handle in Chromium's private storage.
   // This only touches the isolated test origin and never opens the system picker.
@@ -390,6 +418,13 @@ test('Simulated .ordo launch, file handle saves, conflict detection and independ
   await launched.waitForSelector('#toastMessage:text("Saved to opened.ordo")');
   await launched.reload();
   await ready(launched);
+  assert.equal(await launched.inputValue(title), 'Write your title here');
+  assert.doesNotMatch(await launched.title(), /opened\.ordo/);
+  await launched.evaluate(async () => {
+    const dir = await navigator.storage.getDirectory();
+    window.consumeLaunch({ files: [await dir.getFileHandle('opened.ordo')] });
+  });
+  await launched.waitForSelector('#toastMessage:text("Opened opened.ordo")');
   assert.equal(await launched.inputValue(title), 'Edited file');
   await launched.evaluate(async () => {
     const dir = await navigator.storage.getDirectory();
@@ -406,9 +441,7 @@ test('Simulated .ordo launch, file handle saves, conflict detection and independ
     return (await file.getFile()).text();
   });
   assert.equal(untouched, 'External change');
-  await page.reload();
-  await ready(page);
-  assert.equal(await page.inputValue(title), 'Browser draft');
+  assert.equal(await page.inputValue(title), 'Unsaved edits');
 });
 
 test('Preview arrows, present from here and accent controls stay in sync', async (t) => {
