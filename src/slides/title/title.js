@@ -1,13 +1,8 @@
 import { elem } from '../../editor/dom.js';
 import { ACC, DARK, half } from '../../render/geometry.js';
-import {
-  appendRich,
-  citationFragments,
-  inlineCitationNode,
-  inlineSourceLinks,
-} from '../../render/rich-text.js';
+import { appendRich, citationFragments, inlineCitationNode } from '../../render/rich-text.js';
 import { box, field } from '../fields.js';
-import { coverMath, formatCover, layoutMathTitle } from './layout.js';
+import { layoutMathTitle, titleLayout } from './layout.js';
 import { applyEmphasis, chunksFor } from '../../text/ranges.js';
 
 function titleType() {
@@ -50,8 +45,6 @@ function titleType() {
     render: renderTitle,
   };
 }
-
-const titleCache = new WeakMap();
 
 const contactFields = [
   { key: 'name', cls: 'presenter', size: 26, h: 33, weight: 700 },
@@ -149,18 +142,7 @@ function renderTitle({
   }
   const contact = contactFields.filter(({ key }) => d[key].trim());
   if (d.title.trim()) {
-    const key = JSON.stringify([d.title, slide.marks?.title, slide.refs?.title]);
-    let cached = titleCache.get(slide);
-    if (!cached || cached.key !== key) {
-      const record = {
-        title: d.title,
-        ranges: slide.marks?.title,
-        links: inlineSourceLinks(d.title, slide, 'title'),
-      };
-      cached = { key, ...(d.title.includes('$') ? coverMath(record) : formatCover(record)) };
-      titleCache.set(slide, cached);
-    }
-    const { marks, notice, plan } = cached;
+    const { marks, notice, plan, links, mixedParts } = titleLayout(slide, d.title);
     if (notice) warn(notice);
     if (plan) {
       let cursor = 207 - plan.lines.reduce((a, l) => a + l.lineH + l.before, 0) / 2;
@@ -174,7 +156,7 @@ function renderTitle({
           cursor - 0.2 * l.size - 1,
           margin,
           offset,
-          linksEnabled ? cached.links : null,
+          linksEnabled ? links : null,
         );
         offset += l.text.length + 1;
         if (plan.mixed) rows.push({ row, margin, gap: l.before });
@@ -187,7 +169,7 @@ function renderTitle({
         lead: 1.07,
         parts: slide.refs?.title?.length
           ? null
-          : cached.mixedParts || (marks.manual ? chunksFor(marks, 0, marks.raw.length) : null),
+          : mixedParts || (marks.manual ? chunksFor(marks, 0, marks.raw.length) : null),
       });
   }
   if (classic) {

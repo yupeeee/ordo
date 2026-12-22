@@ -1,5 +1,5 @@
 import { half, measurementContext } from '../../render/geometry.js';
-import { measureRich } from '../../render/rich-text.js';
+import { inlineSourceLinks, measureRich } from '../../render/rich-text.js';
 import { clearText } from '../fields.js';
 import { mathPieces } from '../../text/math.js';
 import { chunksFor, emphasisWeight, sourceMasks } from '../../text/ranges.js';
@@ -15,6 +15,27 @@ const styles = {
 };
 
 const mCache = new Map();
+let titleCache = new WeakMap();
+
+function resetTitleLayout() {
+  mCache.clear();
+  titleCache = new WeakMap();
+}
+
+function titleLayout(slide, title) {
+  const key = JSON.stringify([title, slide.marks?.title, slide.refs?.title]);
+  const cached = titleCache.get(slide);
+  if (cached?.key === key) return cached;
+  const record = {
+    title,
+    ranges: slide.marks?.title,
+    links: inlineSourceLinks(title, slide, 'title'),
+  };
+  const layout = { key, ...(title.includes('$') ? coverMath(record) : formatCover(record)) };
+  titleCache.set(slide, layout);
+  return layout;
+}
+
 function em(text, fmt) {
   const key = fmt.w + '|' + text;
   if (!mCache.has(key)) {
@@ -407,4 +428,4 @@ function formatCover(d) {
   return { plan, marks, notice, links };
 }
 
-export { coverMath, formatCover, layoutMathTitle };
+export { layoutMathTitle, resetTitleLayout, titleLayout };

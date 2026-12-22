@@ -323,18 +323,23 @@ function subsectionPanel(panel, t) {
 }
 
 function initMathGuide() {
-  $('mathTips').onclick = () => {
-    const guide = $('mathGuide');
-    guide.showModal();
+  const guide = $('mathGuide');
+  function paintExamples() {
+    if (!guide.open) return;
     for (const sample of guide.querySelectorAll('.mathSample')) {
       sample.replaceChildren();
       appendRich(sample, sample.previousElementSibling.textContent);
       constrainMath(sample, sample.clientWidth);
     }
+  }
+  document.fonts.addEventListener('loadingdone', paintExamples);
+  $('mathTips').onclick = () => {
+    guide.showModal();
+    paintExamples();
   };
-  $('closeMath').onclick = () => $('mathGuide').close();
-  $('mathGuide').addEventListener('click', (e) => {
-    if (e.target !== $('mathGuide')) return;
+  $('closeMath').onclick = () => guide.close();
+  guide.addEventListener('click', (e) => {
+    if (e.target !== guide) return;
     const r = e.target.getBoundingClientRect();
     if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)
       e.target.close();

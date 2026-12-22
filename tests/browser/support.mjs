@@ -84,8 +84,11 @@ export async function ready(page) {
 
 export async function settled(page) {
   await page.evaluate(async () => {
-    await document.fonts.ready;
-    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    // A scheduled repaint can discover another font after the edit.
+    do {
+      await document.fonts.ready;
+      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    } while (document.fonts.status === 'loading');
   });
 }
 

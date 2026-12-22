@@ -1,0 +1,34 @@
+/* Ordo Latin is a subset of the bundled Pretendard faces (SIL OFL 1.1).
+   Load these rules after fonts.css so other scripts use the complete fonts. */
+@font-face {
+  font-family: Pretendard;
+  font-style: normal;
+  font-weight: 300;
+  src: url("../../assets/fonts/OrdoLatin-Light.woff") format("woff");
+  unicode-range: U+0000-017F, U+0300-036F, U+2000-206F, U+20AC, U+2122, U+2190-2199, U+21E7, U+2212, U+2318;
+  font-display: swap;
+}
+@font-face {
+  font-family: Pretendard;
+  font-style: normal;
+  font-weight: 400;
+  src: url("../../assets/fonts/OrdoLatin-Regular.woff") format("woff");
+  unicode-range: U+0000-017F, U+0300-036F, U+2000-206F, U+20AC, U+2122, U+2190-2199, U+21E7, U+2212, U+2318;
+  font-display: swap;
+}
+@font-face {
+  font-family: Pretendard;
+  font-style: normal;
+  font-weight: 700;
+  src: url("../../assets/fonts/OrdoLatin-Bold.woff") format("woff");
+  unicode-range: U+0000-017F, U+0300-036F, U+2000-206F, U+20AC, U+2122, U+2190-2199, U+21E7, U+2212, U+2318;
+  font-display: swap;
+}
+@font-face {
+  font-family: Pretendard;
+  font-style: normal;
+  font-weight: 800;
+  src: url("../../assets/fonts/OrdoLatin-ExtraBold.woff") format("woff");
+  unicode-range: U+0000-017F, U+0300-036F, U+2000-206F, U+20AC, U+2122, U+2190-2199, U+21E7, U+2212, U+2318;
+  font-display: swap;
+}

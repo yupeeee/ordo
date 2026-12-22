@@ -87,19 +87,23 @@ function frameTools({ slide, d, kind, info, paper, linksEnabled, nextTag, mathIs
     if (mixed) constrainMath(inner, w);
     const over = () => inner.scrollHeight > Math.round(h) || inner.scrollWidth > Math.round(w);
 
-    if (over()) {
+    let overflowing = over();
+    if (overflowing) {
+      // Search the actual half-pixel sizes. Rounding after fitting can rewrap a line.
       let lo = 3,
-        hi = size;
-      for (let t = 0; t < 9; t++) {
-        let mid = (lo + hi) / 2;
+        hi = Math.ceil(size * 2) / 2;
+      while (hi - lo > 0.5) {
+        const mid = half((lo + hi) / 2);
         inner.style.fontSize = mid + 'px';
         if (over()) hi = mid;
         else lo = mid;
       }
-      size = half(lo);
-      inner.style.fontSize = size + 'px';
-      if (size < 14 || over()) warnDense();
+      inner.style.fontSize = lo + 'px';
+      overflowing = over();
+      if (lo < 14 || overflowing) warnDense();
     }
+    // Descenders can paint beyond a fitted line box. Only clip genuinely oversized text.
+    if (!overflowing) frame.style.overflow = 'visible';
     if (
       mixed &&
       [...inner.querySelectorAll('.mathAtom')].some(

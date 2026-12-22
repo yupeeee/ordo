@@ -12,6 +12,8 @@ const families = new Map(),
 let scanned = false;
 function discover() {
   for (const sheet of document.styleSheets) {
+    // Hosted font subsets accelerate first paint. PDFs need the complete character set.
+    if (sheet.ownerNode?.hasAttribute('data-hosted')) continue;
     let rules;
     try {
       rules = sheet.cssRules;

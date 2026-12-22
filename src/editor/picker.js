@@ -20,6 +20,17 @@ import { catalog, createSlide, order } from '../slides/catalog.js';
 
 let pickerTarget = null,
   pickerIndex = 0;
+
+function paintSample(frame, id) {
+  const sample = createSlide(id),
+    heading = targetHeading(pickerTarget);
+  if (heading) {
+    sample.fields.num = heading.num;
+    sample.fields.title = heading.title;
+  }
+  render(frame, sample, pickerIndex, { ...deck.settings, footer: '', pages: false }, 'sample');
+}
+
 function displayChoices(category) {
   for (let tab of $('categories').children)
     tab.setAttribute('aria-pressed', String(category === tab.textContent));
@@ -37,13 +48,7 @@ function displayChoices(category) {
       frame.setAttribute('aria-hidden', 'true');
       item.append(frame, elem('span', '', catalog[id].name));
       target.append(item);
-      const sample = createSlide(id),
-        heading = targetHeading(pickerTarget);
-      if (heading) {
-        sample.fields.num = heading.num;
-        sample.fields.title = heading.title;
-      }
-      render(frame, sample, pickerIndex, { ...deck.settings, footer: '', pages: false }, 'sample');
+      paintSample(frame, id);
       item.onclick = () => {
         const dest = pickerIndex,
           slide = createSlide(id);
@@ -86,6 +91,11 @@ function openPicker() {
 }
 
 function initPicker() {
+  document.fonts.addEventListener('loadingdone', () => {
+    if (!$('templates').open) return;
+    for (const item of $('gallery').children)
+      paintSample(item.querySelector('.frame'), item.dataset.template);
+  });
   for (let category of ['All', 'Text', 'Research']) {
     const button = elem('button', 'tab', category);
     button.onclick = () => displayChoices(category);

@@ -14,8 +14,8 @@ function initPaperBrowser({
   showCitationRecord,
   citationStatus,
 }) {
-  const catalog = offlineIndex.catalog,
-    selectors = $('indexFilters'),
+  let catalog;
+  const selectors = $('indexFilters'),
     choices = $('indexChoices');
   const tabs = $('citeTabs'),
     venue = $('indexVenue'),
@@ -41,7 +41,6 @@ function initPaperBrowser({
     if (values.includes(prior)) year.value = prior;
   }
   function view(enabled) {
-    tabs.hidden = !catalog;
     $('citeCurrent').setAttribute('aria-pressed', String(!enabled));
     $('citeBrowse').setAttribute('aria-pressed', String(enabled));
     selectors.hidden = choices.hidden = !enabled;
@@ -56,10 +55,17 @@ function initPaperBrowser({
     clearTimeout(session.browseTimer);
     session.job = null;
   }
-  function reset() {
+  async function reset() {
     stop();
     view(false);
-    if (!catalog) return;
+    if (!catalog) {
+      const session = getSession();
+      const data = await offlineIndex.getCatalog();
+      if (!data || getSession() !== session) return;
+      catalog = data;
+      initFilters();
+      tabs.hidden = false;
+    }
     venue.value = '';
     years();
     year.value = '';
@@ -203,12 +209,11 @@ function initPaperBrowser({
     $('indexMatches').textContent = 'Searching ' + number(total) + ' papers…';
     s.browseTimer = setTimeout(() => run(s, job, subset, q), 205);
   }
-  if (catalog) {
+  function initFilters() {
     venue.replaceChildren(
       new Option('All venues', ''),
       ...catalog.venues.map((v) => new Option(v, v)),
     );
-    years();
     $('citeCurrent').onclick = () => switchTo(false);
     $('citeBrowse').onclick = () => switchTo(true);
     venue.onchange = () => {

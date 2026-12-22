@@ -592,9 +592,11 @@ function initOutline() {
   $('promote').onclick = () => changeLevel(outlineIndex, false);
   $('demote').onclick = () => changeLevel(outlineIndex, true);
   $('newHeading').onclick = () => newLine(outlineIndex, true);
-  new ResizeObserver(() => {
+  function resizeHeadings() {
     if (isOutlineOpen()) for (const f of outlineList.querySelectorAll('textarea')) sizeHeading(f);
-  }).observe(outlineList);
+  }
+  new ResizeObserver(resizeHeadings).observe(outlineList);
+  document.fonts.addEventListener('loadingdone', resizeHeadings);
 }
 
 export {

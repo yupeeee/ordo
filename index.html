@@ -17,28 +17,60 @@
     <meta name="referrer" content="no-referrer" />
     <meta name="description" content="ordo · Ideas in order" />
 
-    <link rel="stylesheet" href="./src/styles/fonts.css" />
-    <link rel="stylesheet" href="./src/styles/base.css" />
-    <link rel="stylesheet" href="./src/styles/editor.css" />
-    <link rel="stylesheet" href="./src/styles/slides.css" />
-    <link rel="stylesheet" href="./src/styles/dialogs.css" />
-    <link rel="stylesheet" href="./src/styles/responsive.css" />
-    <link rel="stylesheet" href="./src/styles/inspector.css" />
-    <link rel="stylesheet" href="./src/styles/math.css" />
-    <link rel="stylesheet" href="./src/slides/table/table.css" />
-    <link rel="stylesheet" href="./src/styles/workspace.css" />
-    <link rel="stylesheet" href="./src/styles/fields.css" />
-    <link rel="stylesheet" href="./src/styles/actions.css" />
-    <link rel="stylesheet" href="./src/styles/outline.css" />
-    <link rel="stylesheet" href="./src/styles/filebar.css" />
-    <link rel="stylesheet" href="./src/styles/present.css" />
-    <link rel="stylesheet" href="./src/styles/tree.css" />
-    <link rel="stylesheet" href="./src/styles/menus.css" />
-    <link rel="stylesheet" href="./src/styles/formatting.css" />
-    <link rel="stylesheet" href="./src/styles/citations.css" />
-    <link rel="stylesheet" href="./vendor/katex/katex.min.css" />
+    <link rel="stylesheet" href="./src/styles/opening.css" data-hosted />
+    <link rel="preload" href="./assets/brand/Logo-Color.svg" as="image" fetchpriority="high" data-hosted />
+    <link rel="modulepreload" href="./src/hosted/loading.js" data-hosted />
+    <link rel="modulepreload" href="./src/hosted/precache.js" data-hosted />
+    <link rel="modulepreload" href="./src/hosted/start.js" data-hosted />
+    <link rel="modulepreload" href="./src/main.js" data-hosted />
+    <link rel="modulepreload" href="./src/slides/registry.js" data-hosted />
+
+    <!-- Fetch the editor styles together without blocking the opening screen. -->
+    <link rel="preload" as="style" href="./src/styles/fonts.css" />
+    <link rel="preload" as="style" href="./src/styles/latin.css" data-hosted />
+    <link rel="preload" as="style" href="./src/styles/base.css" />
+    <link rel="preload" as="style" href="./src/styles/editor.css" />
+    <link rel="preload" as="style" href="./src/styles/slides.css" />
+    <link rel="preload" as="style" href="./src/styles/dialogs.css" />
+    <link rel="preload" as="style" href="./src/styles/responsive.css" />
+    <link rel="preload" as="style" href="./src/styles/inspector.css" />
+    <link rel="preload" as="style" href="./src/styles/math.css" />
+    <link rel="preload" as="style" href="./src/slides/table/table.css" />
+    <link rel="preload" as="style" href="./src/styles/workspace.css" />
+    <link rel="preload" as="style" href="./src/styles/fields.css" />
+    <link rel="preload" as="style" href="./src/styles/actions.css" />
+    <link rel="preload" as="style" href="./src/styles/outline.css" />
+    <link rel="preload" as="style" href="./src/styles/filebar.css" />
+    <link rel="preload" as="style" href="./src/styles/present.css" />
+    <link rel="preload" as="style" href="./src/styles/tree.css" />
+    <link rel="preload" as="style" href="./src/styles/menus.css" />
+    <link rel="preload" as="style" href="./src/styles/formatting.css" />
+    <link rel="preload" as="style" href="./src/styles/citations.css" />
+    <link rel="preload" as="style" href="./vendor/katex/katex.min.css" />
+
+    <!-- These faces are visible on the opening deck at every screen size. -->
+    <link rel="preload" as="font" href="./assets/fonts/OrdoLatin-Regular.woff" crossorigin fetchpriority="low" data-hosted />
+    <link rel="preload" as="font" href="./assets/fonts/OrdoLatin-Bold.woff" crossorigin fetchpriority="low" data-hosted />
+    <link rel="preload" as="font" href="./assets/fonts/OrdoLatin-ExtraBold.woff" crossorigin fetchpriority="low" data-hosted />
+    <link rel="preload" as="font" href="./assets/fonts/OrdoLatin-Light.woff" crossorigin fetchpriority="low" data-hosted />
+    <link rel="preload" as="font" href="./vendor/katex/fonts/KaTeX_Typewriter-Regular.woff" crossorigin fetchpriority="low" data-hosted />
   </head>
   <body>
+    <div id="opening">
+      <div class="openingContent">
+        <img src="./assets/brand/Logo-Color.svg" alt="ordo" width="650" height="147" fetchpriority="high" />
+        <div id="openingTrack" role="progressbar" aria-label="Opening ordo" aria-valuenow="0">
+          <div id="openingBar"></div>
+        </div>
+        <div class="openingDetails">
+          <span id="openingStep" role="status">Loading styles…</span>
+          <span id="openingPercent" aria-hidden="true">0%</span>
+          <a href="" id="openingRetry">Retry</a>
+        </div>
+      </div>
+    </div>
+    <script type="module" src="./src/hosted/loading.js" async></script>
+
     <template id="ordoUI">
       <div id="app">
 
@@ -503,7 +535,7 @@
     </template>
 
     <script id="ordoData" type="application/json">null</script>
-    <script id="ordoMath" src="./vendor/katex/katex.min.js"></script>
+    <script id="ordoMath" src="./vendor/katex/katex.min.js" defer></script>
     <script type="module" src="./src/hosted/start.js"></script>
   </body>
 </html>

@@ -1,6 +1,7 @@
 // Only this static site has a web manifest and a persistent offline cache.
 // Standalone exports do not include this script, its service worker or the index.
 import { startEditor } from '../main.js';
+import { openEditor } from './loading.js';
 import { portableAssets } from './portable-assets.js';
 
 async function readIndex(name) {
@@ -9,17 +10,25 @@ async function readIndex(name) {
   return response.json();
 }
 
-async function createHost() {
+function createHost() {
   const root = new URL('./', location.href);
   const launch = new URLSearchParams(location.search).get('open') === 'ordo';
   const packs = new Map();
-  // A missing paper index must never block opening a presentation.
-  let catalog = null,
-    directory;
-  try {
-    [catalog, directory] = await Promise.all([readIndex('catalog.json'), readIndex('packs.json')]);
-  } catch (error) {
-    console.warn('Offline papers are unavailable.', error);
+  let directory;
+  async function readCatalog() {
+    try {
+      const [catalog, files] = await Promise.all([
+        readIndex('catalog.json'),
+        readIndex('packs.json'),
+      ]);
+      if (!Array.isArray(catalog?.venues) || !Array.isArray(catalog?.volumes) || !files)
+        throw Error('Invalid paper index');
+      directory = files;
+      return catalog;
+    } catch (error) {
+      console.warn('Offline papers are unavailable.', error);
+      return null;
+    }
   }
   async function load(id) {
     const [file, start, length] = directory[id];
@@ -73,8 +82,8 @@ async function createHost() {
         );
     });
   }
-  return { load, start, catalog, portableAssets };
+  return { load, start, readCatalog, portableAssets };
 }
 
-window.ordoHosted = await createHost();
-await startEditor();
+window.ordoHosted = createHost();
+await openEditor(startEditor);

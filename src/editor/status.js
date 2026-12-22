@@ -1,4 +1,4 @@
-// User input starts after fonts and the active deck are ready.
+// User input starts after the editor and active deck are initialized.
 
 let isReady = false;
 function setReady() {

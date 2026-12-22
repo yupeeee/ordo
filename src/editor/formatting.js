@@ -482,19 +482,13 @@ function initFormatting() {
       },
       true,
     );
-  document.addEventListener(
-    'scroll',
-    () => {
-      if (formatting) scheduleFormatBar();
-    },
-    true,
-  );
-  window.addEventListener('resize', () => {
+  function reposition() {
     if (formatting) scheduleFormatBar();
-  });
-  window.visualViewport?.addEventListener('resize', () => {
-    if (formatting) scheduleFormatBar();
-  });
+  }
+  document.addEventListener('scroll', reposition, true);
+  window.addEventListener('resize', reposition);
+  window.visualViewport?.addEventListener('resize', reposition);
+  document.fonts.addEventListener('loadingdone', reposition);
   document.addEventListener(
     'keydown',
     (event) => {

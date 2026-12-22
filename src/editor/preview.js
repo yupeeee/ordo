@@ -6,6 +6,7 @@ import { activeReference, outputIndex, selectOutput, syncReferenceView } from '.
 import { syncSubTree, updateTreeLabel } from './tree.js';
 import { render } from '../render/page.js';
 import { renderReferences } from '../render/references.js';
+import { resetTitleLayout } from '../slides/title/layout.js';
 
 let frameRequest = 0,
   updateEveryThumb = false;
@@ -35,6 +36,12 @@ function resizeSmall() {
 }
 
 function initPreview() {
+  // CSS loads only the faces used by visible content. Refit text measured
+  // with fallback fonts without replacing inputs or disturbing the selection.
+  document.fonts.addEventListener('loadingdone', () => {
+    resetTitleLayout();
+    repaint(true);
+  });
   $('previousSlide').onclick = () => selectOutput(outputIndex() - 1);
   $('nextSlide').onclick = () => selectOutput(outputIndex() + 1);
   const rObserver = new ResizeObserver(() => {
@@ -81,7 +88,7 @@ function repaint(all = false) {
   frameRequest = requestAnimationFrame(() => {
     frameRequest = 0;
     buildPositions();
-    syncReferenceView();
+    syncReferenceView(updateEveryThumb);
     paintPreview();
     refreshPendingThumbs();
   });

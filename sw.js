@@ -10,7 +10,9 @@ self.addEventListener('install', (event) => {
   event.waitUntil(
     (async () => {
       const cache = await caches.open(cacheName);
-      await cache.addAll([...files].map((url) => new Request(url, { cache: 'no-cache' })));
+      await cache.addAll(
+        [...files].map((url) => new Request(url, { cache: 'no-cache', priority: 'low' })),
+      );
     })(),
   );
 });
@@ -26,7 +28,7 @@ self.addEventListener('activate', (event) => {
   );
 });
 
-async function serve(request, key) {
+async function serve(event, key) {
   const cache = await caches.open(cacheName);
   // Paper filenames contain a digest. Avoid downloading them on each lookup.
   if (key.endsWith('.bin')) {
@@ -37,16 +39,13 @@ async function serve(request, key) {
   // bundle or a manual revision bump. Keep the latest good copy for offline use.
   let response;
   try {
-    response = await fetch(request, { cache: 'no-cache' });
+    response = await fetch(event.request, { cache: 'no-cache' });
   } catch {
     return (await cache.match(key)) || Response.error();
   }
   if (response.ok && !response.redirected) {
-    try {
-      await cache.put(key, response.clone());
-    } catch {
-      // Storage pressure should not block online use.
-    }
+    // Return each module as soon as it arrives while the worker saves its offline copy.
+    event.waitUntil(cache.put(key, response.clone()).catch(() => {}));
   }
   return response;
 }
@@ -60,5 +59,5 @@ self.addEventListener('fetch', (event) => {
   url.hash = '';
   const key = url.href === root ? shell : url.href;
   if (!files.has(key)) return;
-  event.respondWith(serve(request, key));
+  event.respondWith(serve(event, key));
 });

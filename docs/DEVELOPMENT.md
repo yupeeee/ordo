@@ -67,6 +67,8 @@ Use `statement.js` as a starting point for a new layout. Define the fields and r
 
 - A `.ordo` project stores the authored slides, settings and active selection. Shared image data is stored once. The editor keeps edits and file handles in memory for the current session. Each fresh page load opens the starter presentation or the deck embedded in a standalone HTML file.
 - Standalone HTML embeds the editor, fonts, artwork, KaTeX and presentation data. Keep imports reachable from `src/main.js` static, relative and inside `src/`. The offline paper catalog stays on the website. Cited metadata travels with the presentation.
+- The hosted opening screen tracks stylesheets and modules using the offline inventory. Keep the preloaded editor styles in cascade order in `index.html`. The loader applies them before measuring the first slide and gives any remaining fonts up to two seconds to finish. Late fonts trigger a fresh layout.
+- The hosted page uses Ordo Latin subsets of the four bundled Pretendard weights for the starter deck. When replacing those fonts, regenerate the subsets with FontTools using the ranges in `src/styles/latin.css`. The PDF and standalone HTML exporters use the complete faces in `src/styles/fonts.css`.
 - Run `npm run precache` after adding, renaming or removing a runtime file. Commit the generated `src/hosted/precache.js`. Paper pack filenames include a content digest, so update the pack directory when replacing a pack.
 - Run `npm run release` to regenerate the offline inventory and create `releases/ordo-pages.zip`. The archive includes the source, documentation and tests. Installed dependencies and local output stay outside the archive.
 

@@ -6,8 +6,17 @@ import { reviewLabel } from '../citations/metadata.js';
 let offlineIndex;
 
 function initOfflineIndex() {
-  const catalog = typeof DecompressionStream === 'function' ? window.ordoHosted?.catalog : null;
+  const host = typeof DecompressionStream === 'function' ? window.ordoHosted : null;
   const cache = new Map();
+  // Opening the citation dialog and resolving a pasted link share one request.
+  let pending, catalog;
+  async function getCatalog() {
+    if (!host) return null;
+    pending ??= host.readCatalog();
+    catalog = await pending;
+    if (!catalog) pending = null;
+    return catalog;
+  }
   function load(id) {
     if (cache.has(id)) {
       const hit = cache.get(id);
@@ -15,7 +24,7 @@ function initOfflineIndex() {
       cache.set(id, hit);
       return hit;
     }
-    const value = window.ordoHosted.load(id).catch((e) => {
+    const value = host.load(id).catch((e) => {
       if (cache.get(id) === value) cache.delete(id);
       throw e;
     });
@@ -32,9 +41,8 @@ function initOfflineIndex() {
     return { url, label, title, authors, year, venue, sourceId: paperKey(url) };
   }
   async function find(url) {
-    if (!catalog) return null;
     const key = paperKey(url);
-    if (!key) return null;
+    if (!key || !(await getCatalog())) return null;
     try {
       let rem = 2166136261;
       for (let i = 0; i < key.length; i++) rem = Math.imul(rem ^ key.charCodeAt(i), 16777619);
@@ -47,7 +55,7 @@ function initOfflineIndex() {
       return null;
     }
   }
-  offlineIndex = { catalog, find, record, volume: (i) => load('v' + i) };
+  offlineIndex = { getCatalog, find, record, volume: (i) => load('v' + i) };
 }
 
 export { initOfflineIndex, offlineIndex };

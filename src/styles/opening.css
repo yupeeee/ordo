@@ -1,0 +1,63 @@
+#opening {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  display: grid;
+  place-items: center;
+  background: #fff;
+  color: #69656f;
+  font: 500 13px/1.45 system-ui, sans-serif;
+  letter-spacing: -0.01em;
+}
+.openingContent {
+  width: min(288px, 76vw);
+  transform: translateY(-3vh);
+}
+.openingContent img {
+  display: block;
+  width: 72%;
+  height: auto;
+  margin: 0 auto 36px;
+}
+#openingTrack {
+  height: 3px;
+  border-radius: 3px;
+  background: #eeedf0;
+  overflow: hidden;
+}
+#openingBar {
+  height: 100%;
+  background: #d90b40;
+  border-radius: inherit;
+  transform: scaleX(0);
+  transform-origin: left;
+}
+.openingDetails {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  margin-top: 12px;
+  font-variant-numeric: tabular-nums;
+}
+#openingRetry {
+  color: #be0938;
+  font-weight: 600;
+}
+/* Keep a way to retry even if the startup script itself never arrives. */
+#openingTrack:not([hidden]) + .openingDetails #openingRetry {
+  position: absolute;
+  top: calc(100% + 12px);
+  visibility: hidden;
+  animation: showRetry 0s 12s forwards;
+}
+@keyframes showRetry {
+  to {
+    visibility: visible;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  #openingBar {
+    transition: transform 120ms ease-out;
+  }
+}

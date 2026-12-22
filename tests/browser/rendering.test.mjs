@@ -90,6 +90,14 @@ test('The Ordo logo and layout gallery fit desktop and phone screens online and 
   await checkHeader(portable, 390, 'Symbol-Color.svg');
 });
 
+async function useNativeSize(page) {
+  // Keep the preview at its native size so scaling cannot hide layout changes.
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  await page.addStyleTag({
+    content: '#usable { position: fixed; left: 400px; top: 160px; width: 960px; height: 720px }',
+  });
+}
+
 async function snapshot(page, ratio) {
   await page.mouse.move(0, 0);
   await ready(page);
@@ -100,6 +108,34 @@ async function snapshot(page, ratio) {
   const png = await paper.screenshot({ animations: 'disabled', caret: 'hide' });
   return digest(png);
 }
+
+test('Fitted slide text keeps descenders visible on the last line', async (t) => {
+  const { page } = await openEditor(t);
+  await useNativeSize(page);
+  await slide(page, 2).click();
+  for (const [layout, key, text] of [
+    ['section', 'title', 'Typography'],
+    ['columns', 'h1', 'Mapping'],
+    ['figure', 'h1', 'Grouping'],
+    ['statement', 'body', Array(50).fill('ypgqj').join(' ')],
+  ]) {
+    if (layout !== 'section') await add(page, layout);
+    await page.fill('#fields [data-key="' + key + '"]', text);
+    for (const ratio of ['16:9', '4:3']) {
+      await page.click('[data-ratio="' + ratio + '"]');
+      const original = await snapshot(page, ratio);
+      const zone = page.locator('#preview .zone').filter({ hasText: text });
+      const fits = await zone.evaluate((frame) => {
+        const inner = frame.querySelector('.content');
+        return inner.scrollHeight <= frame.clientHeight;
+      });
+      assert.ok(fits, layout + ' lines fit in ' + ratio);
+      // Removing the clip must not reveal any missing parts of the letters.
+      await zone.evaluate((frame) => (frame.style.overflow = 'visible'));
+      assert.equal(await snapshot(page, ratio), original, layout + ' clips text in ' + ratio);
+    }
+  }
+});
 
 async function captureDeck(page, temp) {
   const snapshots = {};
@@ -126,11 +162,7 @@ test('Project and HTML round trips preserve every slide and PDF at both aspect r
   await page.fill('#footer', 'Research seminar');
   for (const layout of layouts) await add(page, layout);
 
-  // Keep the preview at its native size so scaling cannot hide layout changes.
-  await page.setViewportSize({ width: 1920, height: 1080 });
-  await page.addStyleTag({
-    content: '#usable { position: fixed; left: 400px; top: 160px; width: 960px; height: 720px }',
-  });
+  await useNativeSize(page);
   const snapshots = await captureDeck(page, temp);
   const project = await download(page, 'saveProject', join(temp, 'talk.ordo'));
   const html = await download(page, 'exportHTML', join(temp, 'talk.html'));

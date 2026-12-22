@@ -147,6 +147,9 @@ function initPresentation() {
   exit.onclick = activated(finish);
   document.addEventListener('fullscreenchange', changedScreen);
   document.addEventListener('webkitfullscreenchange', changedScreen);
+  document.fonts.addEventListener('loadingdone', () => {
+    if (isPresenting()) display(current);
+  });
   new ResizeObserver(fit).observe(stage);
   window.addEventListener('resize', fit);
   window.addEventListener(

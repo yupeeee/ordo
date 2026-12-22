@@ -112,8 +112,14 @@ async function exportPdfDocument(progress, signal) {
       progress('Rendering slide ' + (i + 1) + ' of ' + total, i, total + 1);
       await waitFrame();
       signal.throwIfAborted();
-      const paper = paintOutput(host, i, 'export');
-      await document.fonts.ready;
+      // A hidden slide may use a face for the first time during export.
+      // Repeat text fitting once those fonts have their final metrics.
+      let paper = paintOutput(host, i, 'export');
+      while (document.fonts.status === 'loading') {
+        await document.fonts.ready;
+        signal.throwIfAborted();
+        paper = paintOutput(host, i, 'export');
+      }
       pages.push(await out.page(paper));
     }
     progress('Embedding fonts and finishing the file…', total, total + 1);

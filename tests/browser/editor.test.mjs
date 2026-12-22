@@ -35,8 +35,85 @@ test('Pages loads the editor directly from separate source modules, styles and f
   ]) {
     assert.ok(resources.includes('/ordo/' + name), 'Missing request for ' + name);
   }
-  assert.ok(resources.some((name) => name.startsWith('/ordo/assets/fonts/')));
+  assert.ok(resources.some((name) => name.includes('/assets/fonts/OrdoLatin-')));
+  assert.ok(!resources.some((name) => /\/(Pretendard|OrdoMyeongjo|KaTeX_Math)-/.test(name)));
+  assert.ok(!resources.some((name) => /\/(catalog|packs)\.json$/.test(name)));
   assert.ok(resources.every((name) => !name.startsWith('/ordo/dist/')));
+});
+
+test('The opening screen shows progress until the editor tools are available', async (t) => {
+  const { page } = await openEditor(t);
+  let release;
+  const pending = new Promise((resolve) => {
+    release = resolve;
+  });
+  await page.route('**/src/editor/preview.js', async (route) => {
+    await pending;
+    await route.continue();
+  });
+  try {
+    await page.reload({ waitUntil: 'commit' });
+    await page.waitForSelector('#openingStep:text("Loading editor tools")');
+    assert.ok(await page.locator('#opening img').evaluate((image) => image.naturalWidth > 0));
+    const progress = page.getByRole('progressbar', { name: 'Opening ordo' });
+    const { value, label } = await progress.evaluate((bar) => ({
+      value: Number(bar.getAttribute('aria-valuenow')),
+      label: document.getElementById('openingPercent').textContent,
+    }));
+    assert.ok(value > 0 && value < 100);
+    assert.equal(label, value + '%');
+    assert.equal(await page.locator('#app').count(), 0);
+  } finally {
+    release();
+  }
+  await ready(page);
+  assert.equal(await page.locator('#opening').count(), 0);
+});
+
+test('A missing stylesheet offers a retry and keeps the unstyled editor hidden', async (t) => {
+  const { page } = await openEditor(t);
+  const missing = '**/src/styles/slides.css';
+  await page.route(missing, (route) => route.abort());
+  await page.reload();
+  await page.waitForSelector('#openingRetry');
+  assert.equal(await page.locator('#app').count(), 0);
+  await page.unroute(missing);
+  await page.click('#openingRetry');
+  await ready(page);
+  assert.equal(await page.locator('#opening').count(), 0);
+});
+
+test('Edits made during font loading settle to the same layout as edits made afterwards', async (t) => {
+  const { page } = await openEditor(t);
+  const field = '#fields [data-key=title]';
+  const text = 'How do neural networks remember and generalize?';
+  await page.fill(field, text);
+  await settled(page);
+  const preview = await page.innerHTML('#preview .paper');
+
+  let release;
+  const pending = new Promise((resolve) => {
+    release = resolve;
+  });
+  await page.route('**/*.woff', async (route) => {
+    await pending;
+    await route.continue();
+  });
+  try {
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await page.waitForSelector('#openingStep:text("Loading fonts")');
+    assert.ok(await page.locator('#app').evaluate((app) => app.inert));
+    // A stalled font must eventually give way to the editable fallback layout.
+    await page.waitForSelector('#app:not([inert]) #preview .paper');
+    await page.fill(field, text);
+    await page.waitForSelector('#preview .titleLine:has-text("generalize")');
+    assert.equal(await page.evaluate(() => document.fonts.status), 'loading');
+  } finally {
+    release();
+  }
+  await settled(page);
+  assert.equal(await page.innerHTML('#preview .paper'), preview);
+  assert.ok(await page.locator(field).evaluate((input) => document.activeElement === input));
 });
 
 test('New presentation restores the Cherry title example without changing saved work', async (t) => {

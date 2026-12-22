@@ -20,8 +20,6 @@ export function offlineFiles() {
     'manifest.webmanifest',
     ...['src', 'assets', 'vendor']
       .flatMap(filesIn)
-      .filter(
-        (name) => /\.(js|css|woff|png|svg|json|bin)$/.test(name) && name !== 'src/hosted/precache.js',
-      ),
+      .filter((name) => /\.(js|css|woff|png|svg|json|bin)$/.test(name)),
   ];
 }

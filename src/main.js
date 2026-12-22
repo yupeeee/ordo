@@ -65,27 +65,12 @@ function mountEditor() {
   initTree();
 }
 
-async function boot() {
-  $('app').inert = true;
-  await Promise.all([
-    document.fonts.load('700 65px "Bodoni Moda"', 'Title').catch(() => []),
-    document.fonts.load('700 65px "Ordo Myeongjo"', '한글').catch(() => []),
-    ...Array.from(document.fonts)
-      .filter((f) => f.family.includes('KaTeX'))
-      .map((f) => f.load().catch(() => null)),
-    ...[300, 400, 700, 800].map((w) => document.fonts.load(w + ' 65px Pretendard').catch(() => [])),
-  ]);
-  await document.fonts.ready;
+export async function startEditor() {
+  mountEditor();
   setReady();
   refreshGlobal();
-  $('app').inert = false;
   selectSlide(deck.active, true, true, restoreSubsection());
   initializeHistory();
   changed(true, false);
-}
-
-export async function startEditor() {
-  mountEditor();
-  await boot();
   await window.ordoHosted?.start({ openLaunchedProject, fileProblem, toast });
 }
