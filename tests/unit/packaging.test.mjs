@@ -74,8 +74,12 @@ test('The portable editor has a complete, static graph of relative module import
   assert.ok(!modules.has('src/hosted/start.js'));
 });
 
-test('Every cached source module is reachable from the hosted editor', () => {
+test('Every cached source is reachable from the hosted editor or its image worker', () => {
   const modules = reachableModules('src/hosted/start.js');
+  const worker = html.match(/data-worker="\.\/([^"]+)"/)[1];
+  const decoder = html.match(/data-decoder="\.\/([^"]+)"/)[1];
+  assert.ok(inventory.has(decoder));
+  for (const file of reachableModules(worker)) modules.add(file);
   for (const name of inventory) {
     if (name.startsWith('src/') && name.endsWith('.js')) assert.ok(modules.has(name), name);
   }

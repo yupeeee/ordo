@@ -18,13 +18,15 @@ function progress(label, value) {
   percent.textContent = amount + '%';
 }
 
-// The offline inventory also lists the complete set of editor modules and styles.
-// Count each URL once, including preloads completed before this script ran.
+// Count startup modules and styles once. The image worker is cached for
+// offline use but only runs when importing a HEIF photo.
+const { worker, decoder } = document.getElementById('ordoHeif').dataset;
 const pending = new Set(
   self.ordoFiles
     .filter((path) => /\.(js|css)$/.test(path))
     .map((path) => new URL(path, document.baseURI).href),
 );
+for (const path of [worker, decoder]) pending.delete(new URL(path, document.baseURI).href);
 const total = pending.size;
 function countFiles(entries) {
   for (const entry of entries) pending.delete(entry.name);

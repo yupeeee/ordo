@@ -68,6 +68,7 @@ Use `statement.js` as a starting point for a new layout. Define the fields and r
 
 - A `.ordo` project stores the authored slides, settings and active selection. Shared image data is stored once. The editor keeps edits and file handles in memory for the current session. Each fresh page load opens the starter presentation or the deck embedded in a standalone HTML file.
 - Standalone HTML embeds the editor, fonts, artwork, KaTeX and presentation data. Keep imports reachable from `src/main.js` static, relative and inside `src/`. The offline paper catalog stays on the website. Cited metadata travels with the presentation.
+- The image importer in `src/files/images.js` uses native decoding first. The HEIF worker and decoder listed in `#ordoHeif` are cached for offline use and excluded from startup progress. Standalone exports embed both as inert text. Use `tests/fixtures/quadrants.heic` to check conversion. It contains four 32×24 solid color blocks encoded with Pillow and pillow-heif at quality 95.
 - The hosted opening screen tracks stylesheets and modules using the offline inventory. Keep the preloaded editor styles in cascade order in `index.html`. The loader applies them before measuring the first slide and gives any remaining fonts up to two seconds to finish. Late fonts trigger a fresh layout.
 - The hosted page uses Ordo Latin subsets of the four bundled Pretendard weights for the starter deck. When replacing those fonts, regenerate the subsets with FontTools using the ranges in `src/styles/latin.css`. The PDF and standalone HTML exporters use the complete faces in `src/styles/fonts.css`.
 - Translate template labels in `src/editor/shell-language.js` and dynamic controls with `t(english, korean)`. Provide Korean slide examples via `ko.start` on field definitions. Only untouched examples created in the current session follow language changes. After adding Korean text, run `python scripts/korean-fonts.py` with FontTools to refresh the four hosted subsets.
@@ -77,3 +78,5 @@ Use `statement.js` as a starting point for a new layout. Define the fields and r
 ## Credits
 
 Font notices are in `assets/fonts/`. KaTeX and es-module-lexer licenses are in `vendor/katex/LICENSE` and `vendor/es-module-lexer/LICENSE`. See `src/hosted/sources.txt` for bibliography sources and coverage.
+
+The HEIF worker uses the WebAssembly bundle from [libheif-js 1.23.7](https://github.com/catdad-experiments/libheif-js/tree/58e826020e6d52021d9351427a4c037cbc554212) and [libheif 1.23.7](https://github.com/strukturag/libheif/tree/v1.23.7). The LGPL license is in `vendor/libheif/LICENSE` and included as a comment before the original npm `libheif-wasm/libheif-bundle.js` so it travels with standalone exports.

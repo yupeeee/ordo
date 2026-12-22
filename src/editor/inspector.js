@@ -13,6 +13,7 @@ import { repaint } from './preview.js';
 import { activeReference, showReferencePanel } from './references.js';
 import { changed, selectSlide } from './session.js';
 import { treeTarget } from './tree.js';
+import { acceptedImages, isHeif, readPicture } from '../files/images.js';
 import { constrainMath } from '../render/math.js';
 import { appendRich } from '../render/rich-text.js';
 import { catalog, layoutName } from '../slides/catalog.js';
@@ -124,41 +125,26 @@ function updateEquationUI() {
 }
 
 const readingPictures = new Set();
+const pendingPictures = new WeakMap();
 
-async function readPic(file) {
-  if (!file || !['image/jpeg', 'image/webp', 'image/png', 'image/gif'].includes(file.type))
-    throw Error(t('Choose a PNG, JPEG, WebP or GIF image.', 'PNG, JPEG, WebP 또는 GIF 이미지를 선택하세요.'));
-  if (file.size > 20 * 1024 * 1024)
-    throw Error(t('Please choose an image smaller than 20 MB.', '20MB 미만의 이미지를 선택하세요.'));
-  const data = await new Promise((yes, no) => {
-    const r = new FileReader();
-    r.onload = () => yes(r.result);
-    r.onerror = () => no(Error(t('The file could not be read.', '파일을 읽을 수 없습니다.')));
-    r.readAsDataURL(file);
-  });
-  const test = new Image();
-  test.src = data;
-  try {
-    await test.decode();
-  } catch {
-    throw Error(
-      t('The image could not be opened. Try another file.', '이미지를 열 수 없습니다. 다른 파일을 선택하세요.'),
-    );
-  }
-  return { name: file.name, data };
-}
 function mediaField(field, slide) {
+  // The panel can be redrawn while a large photo is being converted.
+  if (!pendingPictures.has(slide)) pendingPictures.set(slide, new Map());
+  const pending = pendingPictures.get(slide);
   const wrap = elem('div', 'fld');
   wrap.append(elem('div', 'fldTitle', field.label));
   const file = elem('input');
   file.type = 'file';
   file.id = 'file-' + field.key;
-  file.accept = 'image/png,image/jpeg,image/webp,image/gif';
+  file.accept = acceptedImages;
   file.hidden = true;
   file.dataset.key = field.key;
   const strip = elem('div', 'fileStrip');
+  strip.setAttribute('aria-live', 'polite');
   function replaceButtons() {
     const fileData = slide.fields[field.key];
+    const job = pending.get(field.key);
+    file.disabled = !!job;
     strip.replaceChildren();
     if (fileData) {
       const prev = elem('img');
@@ -167,6 +153,15 @@ function mediaField(field, slide) {
       strip.append(prev);
     }
     const upload = elem('button', 'fileLaunch');
+    if (job) {
+      job.refresh = replaceButtons;
+      upload.disabled = true;
+      upload.textContent = job.convert
+        ? t('Converting to PNG…', 'PNG로 변환 중…')
+        : t('Loading image…', '이미지 불러오는 중…');
+      strip.append(upload);
+      return;
+    }
     upload.append(
       icon('picture'),
       document.createTextNode(
@@ -201,19 +196,25 @@ function mediaField(field, slide) {
   }
   file.onchange = async () => {
     const picked = file.files[0];
-    if (!picked) return;
+    if (!picked || pending.has(field.key)) return;
     file.value = '';
+    const job = { convert: isHeif(picked) };
+    pending.set(field.key, job);
+    replaceButtons();
+    const work = readPicture(picked);
+    readingPictures.add(work);
     try {
-      const work = readPic(picked);
-      readingPictures.add(work);
-      const data = await work.finally(() => readingPictures.delete(work));
+      const data = await work;
       if (!deck.slides.includes(slide)) return;
       slide.fields[field.key] = data;
-      replaceButtons();
       repaint(true);
       changed(true);
     } catch (err) {
-      toast(err.message);
+      if (deck.slides.includes(slide)) toast(err.message);
+    } finally {
+      readingPictures.delete(work);
+      pending.delete(field.key);
+      job.refresh();
     }
   };
   replaceButtons();
@@ -224,8 +225,8 @@ function mediaField(field, slide) {
         'p',
         'hint',
         t(
-          'PNG, JPEG, WebP or GIF. Images are saved in the presentation.',
-          'PNG, JPEG, WebP 또는 GIF를 지원합니다. 이미지는 프레젠테이션에 함께 저장됩니다.',
+          'PNG, JPEG, WebP, GIF, HEIC or HEIF up to 20\u00a0MB. HEIC and HEIF are converted to PNG.',
+          'PNG, JPEG, WebP, GIF, HEIC, HEIF · 최대 20MB. HEIC와 HEIF 사진은 PNG로 변환됩니다.',
         ),
       ),
     );

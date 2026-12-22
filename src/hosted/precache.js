@@ -44,6 +44,8 @@ self.ordoFiles = [
   "src/export/standalone.js",
   "src/files/clipboard.js",
   "src/files/handles.js",
+  "src/files/heif-worker.js",
+  "src/files/images.js",
   "src/files/project.js",
   "src/files/tokens.js",
   "src/files/validation.js",
@@ -154,5 +156,6 @@ self.ordoFiles = [
   "vendor/katex/fonts/KaTeX_Size4-Regular.woff",
   "vendor/katex/fonts/KaTeX_Typewriter-Regular.woff",
   "vendor/katex/katex.min.css",
-  "vendor/katex/katex.min.js"
+  "vendor/katex/katex.min.js",
+  "vendor/libheif/libheif-bundle.js"
 ];

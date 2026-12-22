@@ -161,7 +161,14 @@ function figureEditor(s) {
       s.figureLayout = pattern;
     });
   }
-  const hint = elem('p', 'hint', t('Labels and captions are optional.', '라벨과 캡션은 선택 사항입니다.'));
+  const hint = elem(
+    'p',
+    'hint',
+    t(
+      'Labels and captions are optional. HEIC and HEIF are converted to PNG.',
+      '라벨과 캡션은 선택 사항입니다. HEIC와 HEIF 사진은 PNG로 변환됩니다.',
+    ),
+  );
   panel.append(hint);
   for (let i = 1; i <= count; i++) {
     const title = t('Figure ', '그림 ') + i,

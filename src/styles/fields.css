@@ -270,7 +270,12 @@
   background: var(--tint-faint);
   font-size: 15px;
 }
-.fileLaunch:hover {
+.fileLaunch:disabled {
+  opacity: 1;
+  color: var(--muted);
+  cursor: progress;
+}
+.fileLaunch:hover:not(:disabled) {
   background: var(--tint);
   border-color: var(--action);
 }

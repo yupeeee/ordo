@@ -81,6 +81,21 @@ async function inlineBrand(template, signal) {
   return template.outerHTML;
 }
 
+// Store the worker as inert text so it stays available on file:// and survives
+// re-export without loading the HEIF decoder when the presentation opens.
+async function inlineImageWorker(head, signal) {
+  const script = head.querySelector('#ordoHeif');
+  const code = await Promise.all(
+    [script.dataset.decoder, script.dataset.worker].map(async (path) =>
+      (await request(new URL(path, document.baseURI), signal)).text(),
+    ),
+  );
+  if (code.some((text) => /<\/script/i.test(text))) throw Error('Invalid image worker');
+  delete script.dataset.decoder;
+  delete script.dataset.worker;
+  script.textContent = code.join('\n');
+}
+
 export async function portableAssets(head, template, signal) {
   const links = [...head.querySelectorAll('link[rel="stylesheet"]')];
   const [styles, math, map, ui] = await Promise.all([
@@ -88,6 +103,7 @@ export async function portableAssets(head, template, signal) {
     request(document.getElementById('ordoMath').src, signal).then((r) => r.text()),
     editorModules(signal),
     inlineBrand(template, signal),
+    inlineImageWorker(head, signal),
   ]);
   const css = styles.join('\n');
   if (/<\/style/i.test(css) || /<\/script/i.test(math)) throw Error('Invalid embedded resource');
@@ -97,7 +113,8 @@ export async function portableAssets(head, template, signal) {
   head.append(style);
   const policy = head.querySelector('[http-equiv="Content-Security-Policy"]');
   policy.content = policy.content
-    .replace("script-src 'self'", "script-src 'unsafe-inline' data:")
+    .replace("script-src 'self'", "script-src 'unsafe-inline' data: 'wasm-unsafe-eval'")
+    .replace("worker-src 'self'", 'worker-src blob:')
     .replace("style-src 'self'", 'style-src')
     .replace("font-src 'self'", 'font-src');
   return {

@@ -9,6 +9,12 @@
       content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; worker-src 'self'; manifest-src 'self'; font-src 'self' data:; connect-src 'self' https://api.crossref.org https://api.datacite.org https://sparql.dblp.org https://api2.openreview.net https://api.openreview.net https://www.ebi.ac.uk https://proceedings.mlr.press https://api.openalex.org https://api.semanticscholar.org; object-src 'none'; base-uri 'none'; form-action 'none'"
     />
     <title>ordo — Ideas in order</title>
+    <script
+      id="ordoHeif"
+      type="text/plain"
+      data-worker="./src/files/heif-worker.js"
+      data-decoder="./vendor/libheif/libheif-bundle.js"
+    ></script>
     <link rel="manifest" href="./manifest.webmanifest" data-hosted />
     <link rel="icon" href="./assets/icons/favicon-32.png" type="image/png" sizes="32x32" data-hosted />
     <link rel="icon" href="./assets/icons/favicon.svg" type="image/svg+xml" data-hosted />
