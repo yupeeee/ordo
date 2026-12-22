@@ -157,8 +157,9 @@
     margin-top: 12px;
   }
   #fields {
+    --fields-top: 16px;
     gap: 14px 18px;
-    padding-block: 16px 20px;
+    padding-bottom: 20px;
   }
   #fields .fldTitle {
     margin-bottom: 6px;

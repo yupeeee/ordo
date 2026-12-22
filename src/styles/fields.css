@@ -34,6 +34,9 @@
 .sourceSelect {
   grid-column: 1/-1;
 }
+#headingMode .sectionOption {
+  font-weight: 700;
+}
 @media (max-width: 850px) {
   .selectShell select {
     font-size: 16px;
@@ -138,6 +141,13 @@
 }
 
 /* Point lists */
+/* Keep the initial gap on the first field so the sticky bar can reach the scroll edge. */
+#fields:has(> .points) {
+  padding-top: 0;
+}
+#fields:has(> .points) > :first-child {
+  margin-top: var(--fields-top);
+}
 #fields .points {
   flex: none;
   display: flex;
@@ -158,9 +168,8 @@
   top: 0;
   z-index: 2;
   background: white;
-  padding-block: 7px;
-  margin-block: -7px;
-  box-shadow: 0 -3px 0 white;
+  padding: 7px var(--gutter);
+  margin: -7px calc(-1 * var(--gutter));
 }
 .pointBar > b {
   display: flex;

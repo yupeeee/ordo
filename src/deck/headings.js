@@ -10,7 +10,10 @@ function chooseSource(s, section) {
   let item;
   if (saved) {
     item = find(saved.key);
-    if (item?.title !== saved.title) item = byTitle(saved.title) || item;
+    // Subsections can change order. A section rename always keeps its parent link.
+    if (saved.key !== 'parent' && item?.title !== saved.title) {
+      item = section.items.find((it) => it.key !== 'parent' && it.title === saved.title) || item;
+    }
   } else if (!Object.keys(links).length) {
     item = find(s.headingMode);
   } else if (s.lastHeading) {

@@ -3,6 +3,7 @@ import { endOfSection, parentFor, positions } from '../deck/derive.js';
 import { subNumber } from '../deck/headings.js';
 import { activeSlide, deck, fixedOpening, isDivider, isOutline } from '../deck/model.js';
 import { $, elem, icon, pad, toast } from './dom.js';
+import { t as translate } from './language.js';
 import { moveSlide, transferSlide } from './navigation.js';
 import { closeOutline, isOutlineOpen, outlineModel, takeOutlineFocus } from './outline.js';
 import { drawThumb, previewSize, resizeSmall, thumbAt } from './preview.js';
@@ -14,7 +15,7 @@ import {
   syncReferenceView,
 } from './references.js';
 import { selectSlide } from './session.js';
-import { catalog } from '../slides/catalog.js';
+import { layoutName } from '../slides/catalog.js';
 import { cleanLines } from '../slides/fields.js';
 
 // Subsections are insertion points. The numbered slides remain the only pages
@@ -128,8 +129,8 @@ function syncSubTree(force = false) {
       button.dataset.key = h.key;
       button.type = 'button';
       button.title = h.num + '  ' + h.title;
-      button.setAttribute('aria-label', 'Subsection ' + h.num + ' ' + h.title);
-      button.setAttribute('aria-description', 'Choose this heading for new slides');
+      button.setAttribute('aria-label', translate('Subsection ', '하위 섹션 ') + h.num + ' ' + h.title);
+      button.setAttribute('aria-description', translate('Choose this heading for new slides', '새 슬라이드에 이 제목 사용'));
       button.append(elem('span', 'subNum', h.num), elem('span', 'subName', h.title));
       button.onclick = () => selectBranch(row.branch);
       row.append(button);
@@ -207,7 +208,7 @@ function showSlide(i) {
 }
 
 function foldLabel(state) {
-  return state ? 'Expand section' : 'Collapse section';
+  return state ? translate('Expand section', '섹션 펼치기') : translate('Collapse section', '섹션 접기');
 }
 function syncFolds() {
   let groups = 0,
@@ -236,7 +237,9 @@ function syncFolds() {
   }
   const all = $('foldAll');
   all.disabled = groups === 0;
-  all.title = expanded ? 'Collapse sections' : 'Expand sections';
+  all.title = expanded
+    ? translate('Collapse sections', '섹션 모두 접기')
+    : translate('Expand sections', '섹션 모두 펼치기');
   all.setAttribute('aria-label', all.title);
   all.replaceChildren(icon(expanded ? 'fold' : 'unfold'));
   resizeSmall();
@@ -259,25 +262,33 @@ function toggleGroup(i) {
   syncFolds();
 }
 
+function fixedLabel(i) {
+  return translate(`Fixed at slide ${i + 1}`, `${i + 1}번 슬라이드로 고정됨`);
+}
+
 function updateTreeLabel(button, slide, i) {
   const info = positions.get(slide),
     d = info.d,
-    category = catalog[slide.id].name;
+    category = layoutName(slide.id);
   let label = category;
-  if (isDivider(slide)) label = [d.num, d.title || 'Section'].filter(Boolean).join('  ');
+  if (isDivider(slide)) label = [d.num, d.title || category].filter(Boolean).join('  ');
 
   const text = button.querySelector('.thumbLabel');
   text.textContent = label;
   button.title = label + (label !== category ? ' · ' + category : '');
-  if (i < fixedOpening.length) button.title += ' · Fixed at slide ' + (i + 1);
+  if (i < fixedOpening.length) button.title += ' · ' + fixedLabel(i);
   else {
     button.title +=
-      isDivider(slide) && endOfSection(i) > i + 1 ? ' · Drag with slides' : ' · Drag to move';
-    button.title += slide.required ? ' · Protected slide' : ' · Delete or Backspace to remove';
+      isDivider(slide) && endOfSection(i) > i + 1
+        ? translate(' · Drag with slides', ' · 슬라이드와 함께 드래그')
+        : translate(' · Drag to move', ' · 드래그하여 이동');
+    button.title += slide.required
+      ? translate(' · Protected slide', ' · 보호된 슬라이드')
+      : translate(' · Delete or Backspace to remove', ' · Delete 또는 Backspace로 삭제');
   }
   button.setAttribute(
     'aria-label',
-    'Slide ' + (i + 1) + ', ' + category + (label !== category ? ', ' + label : ''),
+    translate('Slide ', '슬라이드 ') + (i + 1) + ', ' + category + (label !== category ? ', ' + label : ''),
   );
   const fold = button.parentNode?.querySelector('.fold');
   if (fold)
@@ -318,19 +329,24 @@ function drawStrip() {
       const handle = elem('span', 'handle');
       handle.append(icon('grip'));
       slot.append(handle);
-      handle.title = divider ? 'Drag the section with its slides' : 'Drag to move';
+      handle.title = divider
+        ? translate('Drag the section with its slides', '섹션과 슬라이드를 함께 드래그')
+        : translate('Drag to move', '드래그하여 이동');
     }
     frame.setAttribute('aria-hidden', 'true');
     button.dataset.index = i;
     button.setAttribute('aria-current', String(i === deck.active));
-    if (!s.required) button.setAttribute('aria-keyshortcuts', 'Delete Backspace');
+    const shortcuts = ['Control+V', 'Meta+V'];
+    if (!isOutline(s)) shortcuts.push('Control+C', 'Meta+C');
+    if (!s.required) shortcuts.push('Delete', 'Backspace');
+    button.setAttribute('aria-keyshortcuts', shortcuts.join(' '));
     button.setAttribute(
       'aria-description',
       fixed
-        ? 'Fixed at slide ' + (i + 1)
+        ? fixedLabel(i)
         : s.required
-          ? 'Protected starter slide'
-          : 'Press Delete or Backspace to remove',
+          ? translate('Protected starter slide', '보호된 기본 슬라이드')
+          : translate('Press Delete or Backspace to remove', 'Delete 또는 Backspace로 삭제'),
     );
     button.append(slot, frame, label);
     row.append(button);
@@ -369,7 +385,10 @@ function beginDrag() {
   for (let k = t.start; k < t.end; k++) thumbAt(k).parentElement.classList.add('dragSource');
   const ghost = elem('div', 'dragGhost');
   ghost.append(icon('grip'), elem('span', '', t.btn.querySelector('.thumbLabel').textContent));
-  if (t.end > t.start + 1) ghost.append(elem('small', '', t.end - t.start + ' slides'));
+  if (t.end > t.start + 1) {
+    const count = t.end - t.start;
+    ghost.append(elem('small', '', translate(`${count} slides`, `슬라이드 ${count}장`)));
+  }
   document.body.append(ghost);
   t.ghost = ghost;
   dragTick();
@@ -488,7 +507,7 @@ function endDrag(commit) {
     )
       return;
     transferSlide(t.start, t.slot, t.target);
-    toast('Slide moved');
+    toast(translate('Slide moved', '슬라이드를 이동했습니다.'));
     return;
   }
   if (t.slot >= t.start && t.slot <= t.end) return;
@@ -496,7 +515,9 @@ function endDrag(commit) {
     dest = t.slot > t.start ? t.slot - count : t.slot;
   moveBlock(t.start, t.end, dest);
   selectSlide(dest, true);
-  toast(count > 1 ? 'Section moved' : 'Slide moved');
+  toast(count > 1
+    ? translate('Section moved', '섹션을 이동했습니다.')
+    : translate('Slide moved', '슬라이드를 이동했습니다.'));
 }
 
 function initTree() {

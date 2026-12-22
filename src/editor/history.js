@@ -2,6 +2,7 @@ import { deleteSlide } from '../deck/commands.js';
 import { deck, replaceDeck } from '../deck/model.js';
 import { $, toast } from './dom.js';
 import { setPanelTab } from './formatting.js';
+import { t } from './language.js';
 import { isOutlineOpen } from './outline.js';
 import { thumbAt } from './preview.js';
 import { activeReference } from './references.js';
@@ -10,6 +11,7 @@ import { isReady } from './status.js';
 import { closePop, refreshGlobal } from './toolbar.js';
 import { collapsedSections, drag, restoreSubsection, treeTarget } from './tree.js';
 import { updateFileTarget } from '../files/handles.js';
+import { copyExamples, localizeExamples } from '../slides/examples.js';
 
 // Snapshots copy the editable data while sharing immutable strings, including image URLs.
 const editHistory = { past: [], future: [], last: null, field: null, time: 0, limit: 80 };
@@ -18,6 +20,7 @@ function copyDraft(value) {
   if (Array.isArray(value)) return value.map(copyDraft);
   const result = {};
   for (const k of Object.keys(value)) result[k] = copyDraft(value[k]);
+  if (value.fields) copyExamples(value, result);
   return result;
 }
 function historyButtons() {
@@ -74,6 +77,7 @@ function replayEdit(redo = false) {
   $('snack').hidden = true;
   to.push(copyDraft(deck));
   replaceDeck(from.pop());
+  localizeExamples(deck.slides);
   updateFileTarget();
   for (const s of deck.slides)
     if (s.sectionKey && folded.has(s.sectionKey)) collapsedSections.add(s);
@@ -143,13 +147,19 @@ function initHistory() {
       e.target.closest('.referenceThumb')
     ) {
       e.preventDefault();
-      toast('References update when you add or remove citations.');
+      toast(
+        t(
+          'References update when you add or remove citations.',
+          '인용을 추가하거나 삭제하면 참고 문헌이 자동으로 업데이트됩니다.',
+        ),
+      );
       return;
     }
     if (isOutlineOpen() && !e.target.closest('.thumb')) return;
     if (treeTarget || e.target.closest('.subRow')) {
       e.preventDefault();
-      if (!e.repeat) toast('Edit the outline to remove a subsection.');
+      if (!e.repeat)
+        toast(t('Edit the outline to remove a subsection.', '목차 편집에서 하위 섹션을 삭제하세요.'));
       return;
     }
     e.preventDefault();
@@ -161,14 +171,14 @@ function initHistory() {
     const button = e.target.closest('.thumb');
     const index = button ? Number(button.dataset.index) : deck.active;
     if (deck.slides[index].required) {
-      toast('This starter slide is protected.');
+      toast(t('This starter slide is protected.', '이 기본 슬라이드는 삭제할 수 없습니다.'));
       return;
     }
     if (index !== deck.active) selectSlide(index);
     deleteSlide(index);
     selectSlide(Math.min(index, deck.slides.length - 1), true);
     if (button) thumbAt(deck.active)?.focus({ preventScroll: true });
-    toast('Slide deleted');
+    toast(t('Slide deleted', '슬라이드를 삭제했습니다.'));
   });
 }
 

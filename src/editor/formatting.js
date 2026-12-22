@@ -3,6 +3,7 @@ import { headingFormatLocation } from '../deck/headings.js';
 import { activeSlide, deck, isContent, isDivider, isOutline } from '../deck/model.js';
 import { citationSelection, citeButton, citeDialog } from './citation-dialog.js';
 import { $, elem, icon, isPresenting } from './dom.js';
+import { t } from './language.js';
 import { headingFormatSources, isOutlineOpen, syncOutlineMarks } from './outline.js';
 import { repaint } from './preview.js';
 import { activeReference } from './references.js';
@@ -24,11 +25,16 @@ let formatting = null,
   formatBranch = '',
   formatTick = 0,
   selectionHeld = false;
+const koreanStyleNames = {
+  accent: '강조색',
+  bold: '굵게',
+  italic: '기울임꼴',
+  underline: '밑줄',
+  serif: '세리프체',
+};
+const styleName = (style) => t(style.name, koreanStyleNames[style.id]);
 const styleNames = (mask) =>
-  formatStyles
-    .filter((t) => mask & t.bit)
-    .map((t) => t.name)
-    .join(', ');
+  formatStyles.filter((style) => mask & style.bit).map(styleName).join(', ');
 function formatSources(input) {
   if (
     !input?.matches?.('input[type=text], textarea') ||
@@ -44,7 +50,7 @@ function formatSources(input) {
         key: 'footer',
         text: deck.settings.footer,
         offset: 0,
-        label: 'Footer',
+        label: t('Footer', '바닥글'),
       },
     ];
   const owner = activeSlide(),
@@ -130,26 +136,34 @@ function toolState(host, ranges) {
     else button.disabled = !any;
   }
 }
+function labelFormatControl(btn, compact = false) {
+  const id = btn.dataset.style;
+  const style = formatStyles.find((item) => item.id === id);
+  const name = style
+    ? styleName(style)
+    : compact
+      ? t('Remove emphasis', '강조 해제')
+      : t('Clear formatting', '서식 지우기');
+  btn.setAttribute('aria-label', name);
+  btn.title =
+    {
+      accent: t('Accent color and bold', '강조색과 굵게 적용'),
+      serif: t('Bodoni Moda · Noto Serif for Korean', 'Bodoni Moda · 한글은 Noto Serif'),
+    }[id] || name;
+}
+function refreshFormattingLanguage() {
+  formatBar.setAttribute('aria-label', t('Format selection', '선택한 텍스트 서식'));
+  for (const btn of formatBar.querySelectorAll('button[data-style]')) labelFormatControl(btn);
+}
 function makeFormatControls(host, apply, compact = false) {
-  const tools = [
-    ...formatStyles,
-    { id: 'clear', bit: 0, glyph: '', name: compact ? 'Remove emphasis' : 'Clear formatting' },
-  ];
-  for (const t of tools) {
+  const tools = [...formatStyles, { id: 'clear', bit: 0, glyph: '' }];
+  for (const tool of tools) {
     const btn = elem('button', 'markControl');
     btn.type = 'button';
-    btn.dataset.style = t.id;
-    btn.dataset.bit = t.bit;
-    btn.setAttribute('aria-label', t.name);
-    btn.title =
-      {
-        accent: 'Accent color and bold',
-        bold: 'Bold',
-        italic: 'Italic',
-        underline: 'Underline',
-        serif: 'Bodoni Moda · Noto Serif for Korean',
-      }[t.id] || t.name;
-    if (t.glyph) btn.append(elem('span', 'styleGlyph', t.glyph));
+    btn.dataset.style = tool.id;
+    btn.dataset.bit = tool.bit;
+    if (compact) labelFormatControl(btn, true);
+    if (tool.glyph) btn.append(elem('span', 'styleGlyph', tool.glyph));
     else if (compact) btn.append(icon('x'));
     else btn.append(icon('eraser'));
     btn.onmousedown = (e) => e.preventDefault();
@@ -160,7 +174,7 @@ function makeFormatControls(host, apply, compact = false) {
     btn.onclick = (e) => {
       e.preventDefault();
       e.stopPropagation();
-      apply(t.bit);
+      apply(tool.bit);
     };
     host.append(btn);
   }
@@ -325,12 +339,18 @@ function markedEntries() {
     if (part) register(owner, loc.key, label, loc.offset, loc.offset + part.title.length);
   }
   if (isOutline(s)) {
-    for (const e of outlineEntries) derived(deck.slides[e.index], 'parent', 'Section ' + e.num);
-  } else if (treeTarget) derived(treeTarget.section, treeTarget.key, 'Subsection title');
+    for (const e of outlineEntries)
+      derived(deck.slides[e.index], 'parent', t(`Section ${e.num}`, `섹션 ${e.num}`));
+  } else if (treeTarget)
+    derived(treeTarget.section, treeTarget.key, t('Subsection title', '하위 섹션 제목'));
   else {
     const info = positions.get(s);
     if (isContent(s) && info?.section && info.selected)
-      derived(deck.slides[info.section.index], info.selected.key, 'Heading · ' + info.selected.num);
+      derived(
+        deck.slides[info.section.index],
+        info.selected.key,
+        t('Heading', '제목') + ' · ' + info.selected.num,
+      );
     for (const input of $('fields').querySelectorAll('[data-key],.tableCell')) {
       if (input.matches('.tableCell'))
         register(
@@ -342,7 +362,7 @@ function markedEntries() {
         register(s, input.dataset.key, input.getAttribute('aria-label') || input.dataset.key);
     }
   }
-  register(deck.settings, 'footer', 'Footer · All slides');
+  register(deck.settings, 'footer', t('Footer · All slides', '바닥글 · 모든 슬라이드'));
   return entries;
 }
 function jumpToMarkedText(r) {
@@ -377,11 +397,14 @@ function drawFormatEntries(entries) {
   if (!entries.length) {
     const empty = elem('div', 'emEmpty');
     empty.append(
-      elem('b', '', 'No emphasis yet'),
+      elem('b', '', t('No emphasis yet', '아직 강조한 텍스트가 없습니다')),
       elem(
         'p',
         '',
-        'Select text in a field to show the formatting toolbar. You can combine multiple styles.',
+        t(
+          'Select text in a field to show the formatting toolbar. You can combine multiple styles.',
+          '입력란에서 텍스트를 선택하면 서식 도구 모음이 나타납니다. 여러 서식을 함께 적용할 수 있습니다.',
+        ),
       ),
     );
     list.append(empty);
@@ -393,8 +416,11 @@ function drawFormatEntries(entries) {
     const edit = elem('button', 'emPhrase'),
       sample = elem('span', 'emSample', r.text.slice(r.start, r.end));
     applyEmphasis(sample, r.mask);
-    edit.title = 'Edit the selected text in ' + r.label;
-    edit.setAttribute('aria-label', 'Edit ' + sample.textContent + ' in ' + r.label);
+    edit.title = t(`Edit the selected text in ${r.label}`, `${r.label}에서 선택한 텍스트 편집`);
+    edit.setAttribute(
+      'aria-label',
+      t(`Edit ${sample.textContent} in ${r.label}`, `${r.label}에서 ‘${sample.textContent}’ 편집`),
+    );
     edit.append(sample, icon('edit'));
     edit.onclick = () => jumpToMarkedText(r);
     const tools = elem('div', 'formatTools savedTools');
@@ -446,10 +472,10 @@ function initFormatting() {
   formatBar.hidden = true;
 
   formatBar.setAttribute('role', 'toolbar');
-  formatBar.setAttribute('aria-label', 'Format selection');
   document.body.append(formatBar);
 
   makeFormatControls(formatBar, runFormat);
+  refreshFormattingLanguage();
 
   document.addEventListener(
     'pointerdown',
@@ -531,6 +557,7 @@ export {
   formatting,
   hideFormatBar,
   initFormatting,
+  refreshFormattingLanguage,
   releaseFormatOwner,
   resetFormatPanel,
   scheduleFormatBar,

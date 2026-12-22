@@ -11,6 +11,7 @@ import { goToCitation } from './citation-dialog.js';
 import { $, elem, icon, pad } from './dom.js';
 import { hideFormatBar, releaseFormatOwner } from './formatting.js';
 import { fillPanel } from './inspector.js';
+import { slidePosition, t } from './language.js';
 import { closeOutline, isOutlineOpen } from './outline.js';
 import { paintPreview, previewSize } from './preview.js';
 import { selectSlide } from './session.js';
@@ -51,12 +52,15 @@ function showReferencePanel() {
   $('emphasisList').hidden = true;
   $('panel').classList.add('referenceSelected');
   updatePaging();
-  $('selectedName').textContent = 'References';
-  $('position').textContent = 'Slide ' + (outputIndex() + 1) + ' of ' + outputLength();
+  $('selectedName').textContent = t('References', '참고 문헌');
+  $('position').textContent = slidePosition(outputIndex() + 1, outputLength());
   const info = elem(
     'p',
     'bibHint',
-    'This list updates automatically when you cite two or more papers. Select a slide number to edit a citation.',
+    t(
+      'This list updates automatically when you cite two or more papers. Select a slide number to edit a citation.',
+      '논문을 두 편 이상 인용하면 이 목록이 자동으로 업데이트됩니다. 인용을 편집하려면 슬라이드 번호를 선택하세요.',
+    ),
   );
   const previous = panel.scrollTop;
   panel.replaceChildren(info);
@@ -71,22 +75,26 @@ function showReferencePanel() {
     item.append(link, elem('p', 'bibInspectorTitle', p.title || paperSource(p.url)));
     if (p.venue) item.append(elem('p', 'bibVenue', p.venue));
     if (p.authors?.length) {
+      const count = p.authors.length;
       const people = elem('details', 'bibAuthors');
       people.append(
-        elem('summary', '', p.authors.length + (p.authors.length === 1 ? ' author' : ' authors')),
+        elem('summary', '', t(count + (count === 1 ? ' author' : ' authors'), `저자 ${count}명`)),
         elem('p', '', p.authors.join(', ')),
       );
       item.append(people);
     }
     const row = elem('div', 'bibJumps');
-    row.append(elem('span', '', 'Cited on'));
+    row.append(elem('span', '', t('Cited on', '인용 위치')));
     const used = new Set();
     for (const loc of p.uses) {
       if (used.has(loc.index)) continue;
       used.add(loc.index);
-      const b = elem('button', '', loc.index < 0 ? 'Footer' : String(loc.index + 1));
+      const b = elem('button', '', loc.index < 0 ? t('Footer', '바닥글') : String(loc.index + 1));
       b.type = 'button';
-      b.title = loc.index < 0 ? 'Go to footer' : 'Go to slide ' + (loc.index + 1);
+      b.title =
+        loc.index < 0
+          ? t('Go to footer', '바닥글로 이동')
+          : t(`Go to slide ${loc.index + 1}`, `${loc.index + 1}번 슬라이드로 이동`);
       b.onclick = () => goToCitation(loc);
       row.append(b);
     }
@@ -156,7 +164,7 @@ function syncReferenceView(force = false) {
   updatePaging();
   $('slideCount').textContent = outputLength();
   if (activeReference < 0 && !treeTarget)
-    $('position').textContent = 'Slide ' + (deck.active + 1) + ' of ' + outputLength();
+    $('position').textContent = slidePosition(deck.active + 1, outputLength());
   const strip = $('strip');
   if (
     !force &&
@@ -180,8 +188,8 @@ function syncReferenceView(force = false) {
     btn.dataset.index = number - 1;
     btn.dataset.page = k;
     btn.setAttribute('aria-current', String(k === activeReference));
-    btn.setAttribute('aria-label', 'Slide ' + number + ', References');
-    btn.title = 'References · Generated from citations';
+    btn.setAttribute('aria-label', t(`Slide ${number}, References`, `슬라이드 ${number}, 참고 문헌`));
+    btn.title = t('References · Generated from citations', '참고 문헌 · 인용한 논문으로 자동 생성');
     frame.setAttribute('aria-hidden', 'true');
     slot.append(elem('b', '', pad(number)));
     const badge = icon('lock');
@@ -189,7 +197,11 @@ function syncReferenceView(force = false) {
     btn.append(
       slot,
       frame,
-      elem('span', 'thumbLabel', 'References' + (pages.length > 1 ? ' ' + (k + 1) : '')),
+      elem(
+        'span',
+        'thumbLabel',
+        t('References', '참고 문헌') + (pages.length > 1 ? ' ' + (k + 1) : ''),
+      ),
       badge,
     );
     strip.append(row);

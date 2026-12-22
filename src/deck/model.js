@@ -1,4 +1,5 @@
 import { catalog, createSlide } from '../slides/catalog.js';
+import { initializeField } from '../slides/examples.js';
 
 // Only the active document lives here. History, selection gestures, storage
 // handles and computed layout are managed by their respective modules.
@@ -18,8 +19,6 @@ const accents = {
 };
 
 const defaultAccent = 'Cherry';
-const defaultSectionTitle = 'Your section title';
-const starterSubsections = ['First subsection', 'Second subsection'];
 const fixedOpening = ['title', 'outline'];
 
 const isDivider = (s) => s.id === 'section';
@@ -30,7 +29,11 @@ const isContent = (s) => !isDivider(s) && !catalog[s.id].cover && !isOutline(s);
 function starter() {
   const slides = [...fixedOpening, 'section'].map(createSlide);
   // Only the opening example needs guidance. Keep authored headings as entered.
-  slides.at(-1).fields.subs = starterSubsections.join('\n');
+  initializeField(slides.at(-1), {
+    key: 'subs',
+    start: 'First subsection\nSecond subsection',
+    ko: { start: '첫 번째 하위 섹션\n두 번째 하위 섹션' },
+  });
   for (const s of slides) s.required = true;
   return {
     version: DECK_VERSION,
@@ -48,7 +51,6 @@ export {
   activeSlide,
   deck,
   defaultAccent,
-  defaultSectionTitle,
   fixedOpening,
   isContent,
   isDivider,
@@ -56,5 +58,4 @@ export {
   isOutline,
   replaceDeck,
   starter,
-  starterSubsections,
 };

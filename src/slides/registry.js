@@ -2,6 +2,7 @@ import { isDivider } from '../deck/model.js';
 import { createFieldEditor } from '../editor/inspector.js';
 import { catalog, order } from './catalog.js';
 import { equationType } from './equations.js';
+import { initializeField } from './examples.js';
 import { validateFields } from './fields.js';
 import { figureTypes } from './figures.js';
 import { outlineType } from './outline.js';
@@ -29,7 +30,7 @@ function addKind(type) {
     fields,
     create() {
       const slide = { id, fields: {} };
-      for (const f of fields) slide.fields[f.key] = f.start;
+      for (const field of fields) initializeField(slide, field);
       initialize?.(slide);
       if ('num' in slide.fields && !isDivider(slide)) slide.headingMode = 'parent';
       return slide;

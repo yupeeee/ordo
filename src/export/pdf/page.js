@@ -1,4 +1,5 @@
 import { embedPdfFace, getPdfFace } from './fonts.js';
+import { t } from '../../editor/language.js';
 import { fileError } from '../../files/handles.js';
 
 // KaTeX draws radicals, extensible accents, braces and arrows with SVG geometry.
@@ -171,7 +172,12 @@ async function sourceImage(pdf, img) {
   const w = img.naturalWidth,
     h = img.naturalHeight;
   if (!w || !h)
-    throw fileError('One of the figures could not be read. Replace that image and try again.');
+    throw fileError(
+      t(
+        'One of the figures could not be read. Replace that image and try again.',
+        '그림을 읽을 수 없습니다. 해당 이미지를 교체한 후 다시 시도하세요.',
+      ),
+    );
   const direct = await originalJpeg(pdf, img, w, h);
   if (direct) return [{ x: 0, y: 0, w: 1, h: 1, id: direct }];
   const tiles = [],
@@ -266,7 +272,12 @@ function docContext(pdf, signal) {
       try {
         await img.decode();
       } catch {
-        throw fileError('One of the figures could not be read. Replace the image and try again.');
+        throw fileError(
+          t(
+            'One of the figures could not be read. Replace the image and try again.',
+            '그림을 읽을 수 없습니다. 해당 이미지를 교체한 후 다시 시도하세요.',
+          ),
+        );
       }
       const b = img.getBoundingClientRect(),
         factor = Math.min(b.width / img.naturalWidth, b.height / img.naturalHeight);

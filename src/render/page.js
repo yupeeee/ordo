@@ -1,6 +1,7 @@
 import { positions } from '../deck/derive.js';
 import { deck, isContent } from '../deck/model.js';
 import { elem } from '../editor/dom.js';
+import { t } from '../editor/language.js';
 import { frameTools } from './frame.js';
 import { ACC } from './geometry.js';
 import { catalog } from '../slides/catalog.js';
@@ -33,9 +34,14 @@ function render(host, slide, i, globals, kind, onFeedback) {
   const warn = (msg) => {
     if (!note) note = msg;
   };
-  const mathIssue = (error) => warn('Check LaTeX. ' + error);
+  const mathIssue = (error) => warn(t(`Check LaTeX. ${error}`, `LaTeX 수식을 확인하세요. ${error}`));
   const warnDense = () =>
-    warn('Some text is very small. Shorten it or split the content across slides.');
+    warn(
+      t(
+        'Some text is very small. Shorten it or split the content across slides.',
+        '일부 글자가 너무 작습니다. 내용을 줄이거나 여러 슬라이드로 나누세요.',
+      ),
+    );
   const feedback = {};
   const frame = {
     slide,

@@ -10,7 +10,18 @@ import { subNumber } from '../deck/headings.js';
 import { activeSlide, deck, fixedOpening, isContent, isDivider } from '../deck/model.js';
 import { thumbAt } from './preview.js';
 import { selectSlide } from './session.js';
-import { branches } from './tree.js';
+import { branches, treeTarget } from './tree.js';
+
+// New and pasted content slides use the same heading and insertion point.
+function slideInsertion(planned = null) {
+  let target = planned || treeTarget || slideTarget(activeSlide());
+  if (!target && deck.active < fixedOpening.length) {
+    const first = deck.slides.find(isDivider);
+    if (first) target = { section: first, key: 'parent' };
+  }
+  const index = target && (planned || treeTarget) ? targetEnd(target) : insertionIndex();
+  return { target, index };
+}
 
 function moveSlide(delta) {
   let index = deck.active + delta;
@@ -88,4 +99,4 @@ function moveContentStep(from, direction) {
   }
 }
 
-export { moveSlide, moveToHeading, targetEnd, transferSlide };
+export { moveSlide, moveToHeading, slideInsertion, targetEnd, transferSlide };

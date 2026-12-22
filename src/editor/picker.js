@@ -1,23 +1,19 @@
-import {
-  insertSlide,
-  insertionIndex,
-  setSlideHeading,
-  slideTarget,
-  targetHeading,
-} from '../deck/commands.js';
-import { activeSlide, deck, fixedOpening, isDivider } from '../deck/model.js';
+import { insertSlide, setSlideHeading, targetHeading } from '../deck/commands.js';
+import { deck } from '../deck/model.js';
 import { $, elem } from './dom.js';
-import { targetEnd } from './navigation.js';
+import { t } from './language.js';
+import { slideInsertion } from './navigation.js';
 import { closeOutline, finishEmptyHeadings, outlineTarget } from './outline.js';
 import { resizeSmall } from './preview.js';
 import { activeReference } from './references.js';
 import { selectSlide } from './session.js';
 import { isReady } from './status.js';
 import { closePop } from './toolbar.js';
-import { setTrayMobile, treeTarget } from './tree.js';
+import { setTrayMobile } from './tree.js';
 import { render } from '../render/page.js';
-import { catalog, createSlide, order } from '../slides/catalog.js';
+import { catalog, createSlide, layoutName, order } from '../slides/catalog.js';
 
+const categories = { All: '전체', Text: '텍스트', Research: '연구' };
 let pickerTarget = null,
   pickerIndex = 0;
 
@@ -32,8 +28,8 @@ function paintSample(frame, id) {
 }
 
 function displayChoices(category) {
-  for (let tab of $('categories').children)
-    tab.setAttribute('aria-pressed', String(category === tab.textContent));
+  for (const tab of $('categories').children)
+    tab.setAttribute('aria-pressed', String(category === tab.dataset.category));
   const target = $('gallery');
   target.replaceChildren();
   target.scrollTop = 0;
@@ -44,9 +40,10 @@ function displayChoices(category) {
         frame = elem('div', 'frame');
       item.dataset.template = id;
       item.dataset.category = catalog[id].category;
-      item.setAttribute('aria-label', catalog[id].name);
+      const name = layoutName(id);
+      item.setAttribute('aria-label', name);
       frame.setAttribute('aria-hidden', 'true');
-      item.append(frame, elem('span', '', catalog[id].name));
+      item.append(frame, elem('span', '', name));
       target.append(item);
       paintSample(frame, id);
       item.onclick = () => {
@@ -71,23 +68,35 @@ function openPicker() {
     const index = deck.slides.indexOf(planned.section);
     if (index >= 0) selectSlide(index, false, false, planned.key === 'parent' ? null : planned);
   }
-  pickerTarget = planned || treeTarget || slideTarget(activeSlide());
-  if (deck.active < fixedOpening.length && !pickerTarget) {
-    const first = deck.slides.find(isDivider);
-    if (first) pickerTarget = { section: first, key: 'parent' };
-  }
-  pickerIndex =
-    pickerTarget && (planned || treeTarget) ? targetEnd(pickerTarget) : insertionIndex();
+  ({ target: pickerTarget, index: pickerIndex } = slideInsertion(planned));
   closePop();
   $('snack').hidden = true;
-  const h = targetHeading(pickerTarget);
-  $('chooserHint').textContent = h
-    ? 'Under ' + h.num + '  ' + h.title
-    : 'Insert after slide ' + pickerIndex;
+  updatePickerHint();
   setTrayMobile(false);
   $('templates').showModal();
   displayChoices('All');
   $('closeTemplates').focus({ preventScroll: true });
+}
+
+function updatePickerHint() {
+  const h = targetHeading(pickerTarget);
+  $('chooserHint').textContent = h
+    ? t(`Under ${h.num}  ${h.title}`, `${h.num}  ${h.title} 아래에 추가`)
+    : t(`Insert after slide ${pickerIndex}`, `슬라이드 ${pickerIndex} 다음에 추가`);
+}
+
+function refreshPickerLanguage() {
+  for (const tab of $('categories').children) {
+    const { category } = tab.dataset;
+    tab.textContent = t(category, categories[category]);
+  }
+  if (!$('templates').open) return;
+  updatePickerHint();
+  for (const item of $('gallery').children) {
+    const name = layoutName(item.dataset.template);
+    item.setAttribute('aria-label', name);
+    item.lastElementChild.textContent = name;
+  }
 }
 
 function initPicker() {
@@ -96,11 +105,13 @@ function initPicker() {
     for (const item of $('gallery').children)
       paintSample(item.querySelector('.frame'), item.dataset.template);
   });
-  for (let category of ['All', 'Text', 'Research']) {
-    const button = elem('button', 'tab', category);
+  for (const category of Object.keys(categories)) {
+    const button = elem('button', 'tab');
+    button.dataset.category = category;
     button.onclick = () => displayChoices(category);
     $('categories').appendChild(button);
   }
+  refreshPickerLanguage();
 
   $('addSlide').onclick = $('quickAdd').onclick = openPicker;
   $('closeTemplates').onclick = () => $('templates').close();
@@ -118,4 +129,4 @@ function initPicker() {
   $('templates').addEventListener('close', () => $('gallery').replaceChildren());
 }
 
-export { initPicker, openPicker };
+export { initPicker, openPicker, refreshPickerLanguage };

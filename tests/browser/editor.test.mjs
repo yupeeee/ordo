@@ -173,6 +173,110 @@ test('New tabs and reloads start fresh without storing browser drafts', async (t
   assert.deepEqual(await page.evaluate(() => indexedDB.databases()), []);
 });
 
+test('Language changes preserve edits and history while each new page starts in English', async (t) => {
+  const { page } = await openEditor(t);
+  const toggle = page.locator('#languageToggle');
+  const title = page.locator('#fields [data-key=title]');
+  assert.equal(await toggle.innerText(), 'ENG');
+  await title.fill('Save');
+  await settled(page);
+  const name = page.locator('#fields [data-key=name]');
+  assert.equal(await name.inputValue(), 'Your name here');
+  await toggle.click();
+  const menu = page.locator('#languageMenu');
+  assert.equal(await menu.locator('[aria-checked=true]').getAttribute('data-language'), 'en');
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Enter');
+  await settled(page);
+  assert.ok(await menu.isHidden());
+  assert.ok(await toggle.evaluate((el) => el === document.activeElement));
+  assert.equal(await toggle.innerText(), '한');
+  assert.equal(await page.getAttribute('html', 'lang'), 'ko');
+  assert.equal(await page.innerText('#saveProject'), '저장');
+  assert.equal(await page.innerText('#selectedName'), '제목');
+  assert.equal(await title.getAttribute('placeholder'), '발표 제목');
+  assert.equal(await page.innerText('#position'), '슬라이드 1 / 3');
+  assert.equal(await title.inputValue(), 'Save');
+  assert.equal(await name.inputValue(), '발표자 이름');
+  assert.match(await page.innerText('#preview'), /Save[\s\S]*발표자 이름/);
+  await page.click('#undo');
+  assert.equal(await title.inputValue(), '발표 제목을 입력하세요');
+  await page.click('#redo');
+  assert.equal(await title.inputValue(), 'Save');
+  await page.click('#addSlide');
+  await page.getByRole('button', { name: '연구', exact: true }).click();
+  assert.match(await page.innerText('#gallery [data-template=table]'), /지표 1/);
+  assert.match(await page.innerText('#gallery [data-template=pair]'), /그림 1 설명/);
+  await page.getByRole('button', { name: '표', exact: true }).click();
+  assert.equal(await page.innerText('#selectedName'), '표');
+  await page.click('#gridPaste');
+  const table = page.locator('#fields [data-key=rows]');
+  assert.match(await table.inputValue(), /^그룹 \| 지표 1/);
+  await table.fill('Group\t값\nA\t1\n');
+  await toggle.click();
+  await menu.locator('[data-language=en]').click();
+  assert.equal(await page.innerText('#selectedName'), 'Table');
+  assert.ok(await table.isVisible());
+  assert.equal(await table.inputValue(), 'Group\t값\nA\t1\n');
+  await toggle.click();
+  await menu.locator('[data-language=ko]').click();
+  await page.click('#saveToggle');
+  await page.click('#newProject');
+  await settled(page);
+  assert.equal(await toggle.innerText(), '한');
+  assert.equal(await title.inputValue(), '발표 제목을 입력하세요');
+  assert.equal(await page.innerText('#slideCount'), '3');
+  const fonts = await page.evaluate(() =>
+    performance.getEntriesByType('resource').map((entry) => entry.name),
+  );
+  assert.ok(fonts.some((name) => name.includes('OrdoKoreanUI-')));
+  assert.ok(!fonts.some((name) => name.includes('/Pretendard-')));
+  assert.equal(await page.evaluate(() => localStorage.getItem('ordo.language')), null);
+  // An old saved preference must not override English on startup.
+  await page.evaluate(() => localStorage.setItem('ordo.language', 'ko'));
+  const other = await page.context().newPage();
+  await other.goto(page.url());
+  await ready(other);
+  assert.equal(await other.innerText('#languageToggle'), 'ENG');
+  assert.equal(await toggle.innerText(), '한');
+  await page.reload();
+  await ready(page);
+  assert.equal(await toggle.innerText(), 'ENG');
+  assert.equal(await title.inputValue(), 'Write your title here');
+  assert.equal(await page.innerText('#saveProject'), 'Save');
+  assert.equal(await page.getAttribute('html', 'lang'), 'en');
+  assert.ok(await page.isDisabled('#undo'));
+});
+
+test('The square language control and its choices fit a phone with browser storage blocked', async (t) => {
+  const { page } = await openEditor(t);
+  await page.addInitScript(() => {
+    Object.defineProperty(window, 'localStorage', {
+      get() {
+        throw new DOMException('Disabled', 'SecurityError');
+      },
+    });
+  });
+  await page.setViewportSize({ width: 320, height: 710 });
+  await page.reload();
+  await ready(page);
+  for (const code of ['ko', 'en']) {
+    const toggle = page.locator('#languageToggle');
+    const bounds = await toggle.boundingBox();
+    assert.equal(bounds.width, bounds.height);
+    await toggle.click();
+    await settled(page);
+    const menu = page.locator('#languageMenu');
+    const fits = await menu.evaluate((el) => {
+      const rect = el.getBoundingClientRect();
+      return rect.left >= 0 && rect.right <= innerWidth && el.scrollWidth <= el.clientWidth;
+    });
+    assert.ok(fits, 'The choices must stay inside the menu');
+    await menu.locator('[data-language=' + code + ']').click();
+    assert.equal(await page.getAttribute('html', 'lang'), code);
+  }
+});
+
 test('Starter content fits each layout at both aspect ratios', async (t) => {
   const { page } = await openEditor(t);
   for (const id of layouts) await add(page, id);
@@ -412,6 +516,10 @@ test('Installed editor and paper packs survive an offline reload under /ordo/', 
   await ready(portable);
   assert.equal(await portable.locator('#preview a.citationLink').getAttribute('href'), citation);
   assert.equal(await portable.locator('link[rel="stylesheet"], [data-hosted]').count(), 0);
+  await portable.click('#languageToggle');
+  await portable.click('[data-language=ko]');
+  assert.equal(await portable.innerText('#saveProject'), '저장');
+  assert.equal(await portable.locator('#preview a.citationLink').getAttribute('href'), citation);
   await slide(portable, 0).click();
   await portable.fill('#fields [data-key="title"]', 'Updated offline $x_1$');
   const edited = await download(portable, 'exportHTML', join(temp, 'installed-edited.html'));

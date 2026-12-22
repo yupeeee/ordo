@@ -1,6 +1,7 @@
 import { headingFormatLocation } from '../deck/headings.js';
 import { deck, isOutline } from '../deck/model.js';
 import { $, elem } from '../editor/dom.js';
+import { t } from '../editor/language.js';
 import { ACC, DARK, boxAt, directions, half, measurementContext, vertical } from './geometry.js';
 import { constrainMath } from './math.js';
 import { appendRich, inlineSourceLinks, measureRich } from './rich-text.js';
@@ -128,7 +129,7 @@ function frameTools({ slide, d, kind, info, paper, linksEnabled, nextTag, mathIs
       if (kind === 'live') {
         wrap.setAttribute('role', 'button');
         wrap.setAttribute('tabindex', '0');
-        wrap.setAttribute('aria-label', 'Choose ' + label);
+        wrap.setAttribute('aria-label', t(`Choose ${label}`, `${label} 선택`));
         const open = () => $('file-' + key)?.click();
         wrap.addEventListener('click', open);
         wrap.addEventListener('keydown', (e) => {

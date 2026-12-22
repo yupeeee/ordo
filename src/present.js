@@ -2,12 +2,27 @@ import { outputLength } from './citations/references.js';
 import { buildPositions } from './deck/derive.js';
 import { deck } from './deck/model.js';
 import { $, elem, icon, isPresenting } from './editor/dom.js';
+import { slidePosition, t } from './editor/language.js';
 import { closeOutline } from './editor/outline.js';
 import { outputIndex, selectOutput, syncReferenceView } from './editor/references.js';
 import { isReady } from './editor/status.js';
 import { closePop } from './editor/toolbar.js';
 import { drag, setTrayMobile } from './editor/tree.js';
 import { paintOutput } from './render/references.js';
+
+function updatePresentationLabels() {
+  const controls = $('presentation').querySelector('.showControls');
+  controls.setAttribute('aria-label', t('Slide show controls', '슬라이드 쇼 컨트롤'));
+  const label = (button, text) => {
+    button.title = text;
+    button.setAttribute('aria-label', text);
+  };
+  label($('showBack'), t('Previous slide', '이전 슬라이드'));
+  label($('showNext'), t('Next slide', '다음 슬라이드'));
+  const exit = $('showExit');
+  label(exit, t('Exit presentation', '발표 종료'));
+  exit.querySelector('span').textContent = t('Exit', '종료');
+}
 
 function initPresentation() {
   const stage = $('presentation'),
@@ -18,22 +33,20 @@ function initPresentation() {
   canvas.setAttribute('role', 'group');
   count.setAttribute('aria-live', 'polite');
   controls.setAttribute('role', 'group');
-  controls.setAttribute('aria-label', 'Slide show controls');
-  const button = (id, label, symbol) => {
+  const button = (id, symbol) => {
     const b = elem('button');
     b.id = id;
     b.type = 'button';
-    b.title = label;
-    b.setAttribute('aria-label', label);
     b.append(icon(symbol));
     return b;
   };
-  const back = button('showBack', 'Previous slide', 'left'),
-    next = button('showNext', 'Next slide', 'right');
-  const exit = button('showExit', 'Exit presentation', 'x');
-  exit.append(document.createTextNode('Exit'));
+  const back = button('showBack', 'left'),
+    next = button('showNext', 'right');
+  const exit = button('showExit', 'x');
+  exit.append(elem('span'));
   controls.append(back, count, next, exit);
   stage.append(canvas, controls);
+  updatePresentationLabels();
   let current = 0,
     native = false,
     hideTimer,
@@ -71,7 +84,7 @@ function initPresentation() {
     current = Math.max(0, Math.min(index, outputLength() - 1));
     if (canvas.contains(document.activeElement)) focus(stage);
     paintOutput(canvas, current, 'show');
-    canvas.setAttribute('aria-label', 'Slide ' + (current + 1) + ' of ' + outputLength());
+    canvas.setAttribute('aria-label', slidePosition(current + 1, outputLength()));
     count.textContent = current + 1 + ' / ' + outputLength();
     back.disabled = current === 0;
     next.disabled = current === outputLength() - 1;
@@ -304,4 +317,4 @@ function initPresentation() {
   });
 }
 
-export { initPresentation };
+export { initPresentation, updatePresentationLabels };

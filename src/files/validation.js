@@ -1,4 +1,5 @@
 import { accents, DECK_VERSION, fixedOpening } from '../deck/model.js';
+import { t } from '../editor/language.js';
 import { catalog } from '../slides/catalog.js';
 import { figureArrangements, imageKeys } from '../slides/figure-layout.js';
 import { validInlineRefs, validMarks } from '../text/ranges.js';
@@ -112,12 +113,16 @@ function unpackFigures(slides, media) {
   }
 }
 
-// Both file types carry data only. Browser-local file handles never cross this boundary.
-function decodeProject(raw) {
-  const record = JSON.parse(raw, (key, value) => {
+function parseRecord(raw) {
+  return JSON.parse(raw, (key, value) => {
     if (reserved.has(key)) throw Error('Invalid ordo data');
     return value;
   });
+}
+
+// Both file types carry data only. Browser-local file handles never cross this boundary.
+function decodeProject(raw) {
+  const record = parseRecord(raw);
   if (
     !['ordo-project', 'ordo-slides'].includes(record?.format) ||
     record.version !== PROJECT_VERSION ||
@@ -131,11 +136,13 @@ function decodeProject(raw) {
   if (!validDraft(record.deck)) {
     const error = new Error('Invalid ordo data');
     if (slides.some((slide) => isString(slide?.id) && !Object.hasOwn(catalog, slide.id)))
-      error.userMessage =
-        'This presentation uses an unsupported slide layout. Your current slides were kept.';
+      error.userMessage = t(
+        'This presentation uses an unsupported slide layout. Your current slides were kept.',
+        '이 프레젠테이션에 지원되지 않는 슬라이드 레이아웃이 있습니다. 현재 슬라이드는 그대로 유지됩니다.',
+      );
     throw error;
   }
   return record;
 }
 
-export { decodeProject, PROJECT_VERSION, validDraft };
+export { decodeProject, parseRecord, PROJECT_VERSION, validDraft, validSlide };

@@ -1,3 +1,73 @@
+#languageWrap {
+  margin-left: auto;
+}
+.languageSymbol {
+  width: 30px;
+  height: 30px;
+  display: inline-grid;
+  place-items: center;
+  padding: 0;
+  border: 1px solid var(--input-line);
+  border-radius: 7px;
+  font-size: 11px;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  font-weight: 700;
+}
+#languageToggle {
+  width: 36px;
+  height: 36px;
+  color: var(--body);
+  font-size: 12px;
+  border-radius: 8px;
+}
+#languageToggle:lang(ko),
+.languageSymbol:lang(ko) {
+  font-size: 17px;
+}
+#languageToggle:is(:hover, [aria-expanded='true']) {
+  background: var(--soft);
+  color: var(--ink);
+}
+#languageMenu {
+  width: 176px;
+  min-width: 0;
+}
+#languageMenu button {
+  display: flex;
+  padding: 8px 10px;
+}
+#languageMenu [aria-checked='true'] {
+  color: var(--action);
+  font-weight: 700;
+  background: var(--tint);
+}
+#languageMenu [aria-checked='true'] .languageSymbol {
+  border-color: var(--tint-line);
+  background: white;
+}
+#languageMenu [aria-checked='true']::after {
+  content: '';
+  margin-left: auto;
+  width: 6px;
+  height: 12px;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  transform: translate(-3px, -2px) rotate(45deg);
+}
+@media (max-width: 520px) {
+  #languageToggle {
+    width: 34px;
+    height: 34px;
+    font-size: 11px;
+  }
+  .footerLabel .ico {
+    display: none;
+  }
+  input#footer {
+    padding-inline: 8px;
+  }
+}
 /* The primary actions stay one click away. The chevrons have separate hit areas. */
 #filebar #loadProject,
 #filebar #saveProject,

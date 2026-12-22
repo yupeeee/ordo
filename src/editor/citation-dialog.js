@@ -27,6 +27,7 @@ import {
   updateFormattingPanel,
 } from './formatting.js';
 import { endTyping } from './history.js';
+import { t } from './language.js';
 import { isOutlineOpen, syncOutlineMarks } from './outline.js';
 import { repaint } from './preview.js';
 import { syncReferenceView } from './references.js';
@@ -123,9 +124,10 @@ function openCitation(input, { headingButton, replaceSelection = false } = {}) {
   paperBrowser.reset();
   hideFormatBar();
   endTyping();
-  $('citeHeading').textContent = chosen ? 'Edit citation' : 'Insert citation';
+  const insertLabel = t('Insert citation', '인용 삽입');
+  $('citeHeading').textContent = chosen ? t('Edit citation', '인용 편집') : insertLabel;
   $('citeRemove').hidden = !chosen;
-  $('citeInsert').textContent = chosen ? 'Save changes' : 'Insert citation';
+  $('citeInsert').textContent = chosen ? t('Save changes', '변경 사항 저장') : insertLabel;
   citeQuery.value = chosen?.url || url;
   $('citeStatus').textContent = '';
   $('citeDetails').hidden = true;
@@ -166,7 +168,7 @@ function citationStatus(message, action) {
   note.hidden = !message;
   if (message) note.append(elem('span', '', message));
   if (action) {
-    const b = elem('button', '', 'Retry');
+    const b = elem('button', '', t('Retry', '다시 시도'));
     b.type = 'button';
     b.onclick = action;
     note.append(b);
@@ -196,22 +198,36 @@ function showCitationRecord(session, paper, match) {
   const id = citationKey(paper);
   const used = session.papers.some((p) => p.id === id);
   $('citeDetails').querySelector('small').textContent = used
-    ? 'Shared across citations'
-    : 'For References';
+    ? t('Shared across citations', '이 논문의 모든 인용에 적용')
+    : t('For References', '참고 문헌용');
   $('citeInsert').disabled = !paper.label.trim();
   if (review && reviewNeedsDetails(paper))
     citationStatus(
       paper.state === 'missing'
-        ? 'No public match. Paste OpenReview BibTeX above or enter details.'
-        : 'Some details are missing. Paste OpenReview BibTeX or edit the fields.',
+        ? t(
+            'No public match. Paste OpenReview BibTeX above or enter details.',
+            '공개된 논문 정보를 찾지 못했습니다. 위에 OpenReview BibTeX를 붙여넣거나 정보를 직접 입력하세요.',
+          )
+        : t(
+            'Some details are missing. Paste OpenReview BibTeX or edit the fields.',
+            '일부 정보가 누락되었습니다. OpenReview BibTeX를 붙여넣거나 직접 수정하세요.',
+          ),
       () => lookupCitation(session, paper.url, paper),
     );
   else if (paper.state === 'missing')
-    citationStatus('Details unavailable. Enter the author and year or retry.', () =>
-      lookupCitation(session, paper.url),
+    citationStatus(
+      t(
+        'Details unavailable. Enter the author and year or retry.',
+        '논문 정보를 가져오지 못했습니다. 저자와 발행 연도를 입력하거나 다시 시도하세요.',
+      ),
+      () => lookupCitation(session, paper.url),
     );
   else
-    citationStatus(match ? 'This paper is already in your presentation.' : paperSource(paper.url));
+    citationStatus(
+      match
+        ? t('This paper is already in your presentation.', '이 프레젠테이션에서 이미 인용한 논문입니다.')
+        : paperSource(paper.url),
+    );
 }
 async function lookupCitation(session, url, prior = null) {
   if (citeSession !== session) return;
@@ -221,7 +237,7 @@ async function lookupCitation(session, url, prior = null) {
   $('citeDetails').hidden = true;
   $('citeInsert').disabled = true;
   session.record = null;
-  citationStatus('Finding the author, year, and paper title…');
+  citationStatus(t('Finding the author, year, and paper title…', '저자, 발행 연도, 논문 제목을 찾는 중…'));
   let data;
   try {
     data = await resolvePaper(url, req.signal);
@@ -276,7 +292,7 @@ function searchCitations() {
       showCitationRecord(s, { ...known, url }, true);
       return;
     }
-    citationStatus('Looking up the paper…');
+    citationStatus(t('Looking up the paper…', '논문을 찾는 중…'));
     s.timer = setTimeout(() => lookupCitation(s, url), 190);
     return;
   }
@@ -306,8 +322,14 @@ function searchCitations() {
     papers.length
       ? ''
       : query
-        ? 'No match. Paste a paper link, DOI, or OpenReview BibTeX.'
-        : 'Use a paper link, DOI, or OpenReview BibTeX. Cited papers are available offline.',
+        ? t(
+            'No match. Paste a paper link, DOI, or OpenReview BibTeX.',
+            '검색 결과가 없습니다. 논문 링크, DOI 또는 OpenReview BibTeX를 붙여넣으세요.',
+          )
+        : t(
+            'Use a paper link, DOI, or OpenReview BibTeX. Cited papers are available offline.',
+            '논문 링크, DOI 또는 OpenReview BibTeX를 입력하세요. 인용한 논문은 오프라인에서도 사용할 수 있습니다.',
+          ),
   );
 }
 function saveCitation() {
@@ -353,7 +375,7 @@ function commitCitation(data) {
   const { input, src, chosen } = s;
   if (!input.isConnected || input.value !== s.value || (!data && !chosen)) {
     closeCitation();
-    toast('The field changed. Select the text again.');
+    toast(t('The field changed. Select the text again.', '입력 내용이 바뀌었습니다. 텍스트를 다시 선택하세요.'));
     return;
   }
   const paper = data
@@ -374,12 +396,19 @@ function commitCitation(data) {
   if (input.dataset.key === 'rows') {
     if (src.quoted) value = value.replace(/"/g, '""');
     else if (value.includes('|')) {
-      citationStatus('Use the Cells view to insert a label containing a vertical bar.');
+      citationStatus(
+        t(
+          'Use the Cells view to insert a label containing a vertical bar.',
+          '세로줄(|)이 포함된 인용 표기는 셀 보기에서 삽입하세요.',
+        ),
+      );
       return;
     }
   }
   if (input.maxLength > 0 && input.value.length + value.length - (to - from) > input.maxLength) {
-    citationStatus('Shorten the citation label or the text in this field.');
+    citationStatus(
+      t('Shorten the citation label or the text in this field.', '인용 표기나 이 입력란의 텍스트를 줄여 주세요.'),
+    );
     return;
   }
   closeCitation(false);
@@ -484,6 +513,13 @@ function applyReviewBibtex(raw) {
   return true;
 }
 
+function refreshCitationLanguage() {
+  const label = t('Insert or edit citation', '인용 삽입 또는 편집');
+  citeButton.title = label + ' (⌘K / Ctrl+K)';
+  citeButton.setAttribute('aria-label', label);
+  citeButton.querySelector('span').textContent = t('Cite', '인용');
+}
+
 function initCitationDialog() {
   citeDialog = $('citeDialog');
   citeQuery = $('citeQuery');
@@ -491,12 +527,11 @@ function initCitationDialog() {
 
   citeButton.type = 'button';
   citeButton.id = 'citeButton';
-  citeButton.title = 'Insert or edit citation (⌘K / Ctrl+K)';
   citeButton.setAttribute('aria-haspopup', 'dialog');
-  citeButton.setAttribute('aria-label', 'Insert or edit citation');
   citeButton.setAttribute('aria-keyshortcuts', 'Meta+k Control+k');
   citeButton.innerHTML =
-    '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" stroke="none" d="M3 5h7.7v7.5c0 4-2 6.1-6.2 7.4l-1-2.4c2.6-1 3.7-2.3 3.8-4.4H3zm10.5 0h7.7v7.5c0 4-2 6.1-6.2 7.4l-1-2.4c2.6-1 3.7-2.3 3.8-4.4h-4.3z"/></svg><span>Cite</span>';
+    '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" stroke="none" d="M3 5h7.7v7.5c0 4-2 6.1-6.2 7.4l-1-2.4c2.6-1 3.7-2.3 3.8-4.4H3zm10.5 0h7.7v7.5c0 4-2 6.1-6.2 7.4l-1-2.4c2.6-1 3.7-2.3 3.8-4.4h-4.3z"/></svg><span></span>';
+  refreshCitationLanguage();
   formatBar.append(citeButton);
   citeButton.onpointerdown = (e) => e.preventDefault();
   citeButton.onmousedown = (e) => e.preventDefault();
@@ -582,4 +617,5 @@ export {
   goToCitation,
   initCitationDialog,
   openCitation,
+  refreshCitationLanguage,
 };

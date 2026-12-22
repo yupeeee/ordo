@@ -1,23 +1,32 @@
+import { buildPositions } from './deck/derive.js';
 import { deck, replaceDeck, starter } from './deck/model.js';
-import { connectPaperBrowser, initCitationDialog } from './editor/citation-dialog.js';
-import { initClearSlide } from './editor/clear.js';
+import {
+  connectPaperBrowser,
+  initCitationDialog,
+  refreshCitationLanguage,
+} from './editor/citation-dialog.js';
+import { initClearSlide, updateClearSlide } from './editor/clear.js';
+import { initSlideClipboard } from './editor/clipboard.js';
 import { $, initIcons, toast } from './editor/dom.js';
 import { fileProblem, initFiles, openLaunchedProject } from './editor/file-actions.js';
-import { initFormatting } from './editor/formatting.js';
+import { initFormatting, refreshFormattingLanguage } from './editor/formatting.js';
 import { initHistory, initializeHistory } from './editor/history.js';
-import { initMathGuide } from './editor/inspector.js';
-import { initOutline } from './editor/outline.js';
-import { initPicker } from './editor/picker.js';
-import { initPreview } from './editor/preview.js';
+import { fillPanel, initMathGuide } from './editor/inspector.js';
+import { t } from './editor/language.js';
+import { initOutline, refreshOutline } from './editor/outline.js';
+import { initPicker, refreshPickerLanguage } from './editor/picker.js';
+import { initPreview, paintPreview } from './editor/preview.js';
 import { changed, selectSlide } from './editor/session.js';
+import { initLanguage } from './editor/shell-language.js';
 import { setReady } from './editor/status.js';
 import { initMenus, initToolbar, refreshGlobal } from './editor/toolbar.js';
-import { initTree, restoreSubsection } from './editor/tree.js';
+import { drawStrip, initTree, restoreSubsection } from './editor/tree.js';
 import { mountShell } from './export/standalone.js';
-import { initHandles } from './files/handles.js';
+import { initHandles, updateFileTarget } from './files/handles.js';
 import { decodeProject } from './files/validation.js';
 import { initOfflineIndex } from './hosted/offline-index.js';
-import { initPresentation } from './present.js';
+import { initPresentation, updatePresentationLabels } from './present.js';
+import { localizeExamples } from './slides/examples.js';
 import { registerSlideTypes } from './slides/registry.js';
 import { initTextTracking } from './text/ranges.js';
 
@@ -31,17 +40,42 @@ function initialDeck() {
     return decodeProject(payload).deck;
   } catch {
     fileProblem(
-      'Could not open this presentation',
-      'The embedded presentation data is missing or damaged. Try loading another saved copy.',
+      t('Could not open this presentation', '프레젠테이션을 열 수 없습니다.'),
+      t(
+        'The embedded presentation data is missing or damaged. Try loading another saved copy.',
+        '프레젠테이션 데이터가 없거나 손상되었습니다. 다른 사본을 불러오세요.',
+      ),
     );
     return starter();
   }
 }
 
+// Refresh the controls around the current slide without selecting a different
+// slide, replacing the deck or recording a history entry.
+function refreshLanguage() {
+  const scroll = $('fields').scrollTop;
+  localizeExamples(deck.slides);
+  buildPositions();
+  refreshGlobal();
+  updateFileTarget();
+  updatePresentationLabels();
+  refreshPickerLanguage();
+  refreshFormattingLanguage();
+  refreshCitationLanguage();
+  drawStrip();
+  fillPanel();
+  updateClearSlide();
+  refreshOutline();
+  paintPreview();
+  $('fields').scrollTop = scroll;
+}
+
 // Both the hosted app and a portable presentation run this entry point.
 // The optional host bridge owns installation, the paper packs and file launches.
 function mountEditor() {
-  mountShell();
+  const shell = mountShell();
+  initLanguage(shell, refreshLanguage);
+  $('ordoUI').after(shell);
   registerSlideTypes();
   initTextTracking();
   initOfflineIndex();
@@ -52,6 +86,7 @@ function mountEditor() {
   initPicker();
   initMathGuide();
   initHistory();
+  initSlideClipboard();
   initClearSlide();
   initHandles();
   initFiles();

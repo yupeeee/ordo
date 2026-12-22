@@ -16,9 +16,9 @@ const list = (key, label, items) =>
     hint: 'One entry per line.',
   });
 
-const heading = (number, title) => [
+const heading = (number, title, korean) => [
   field('num', 'Number', number),
-  field('title', 'Heading', title),
+  field('title', 'Heading', title, 1, { ko: { start: korean } }),
 ];
 
 const cleanLines = (value) =>

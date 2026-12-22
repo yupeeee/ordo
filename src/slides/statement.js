@@ -7,9 +7,10 @@ function statementType() {
     name: 'Statement',
     category: 'Text',
     fields: [
-      ...heading('1.1', 'Key message'),
+      ...heading('1.1', 'Key message', '핵심 메시지'),
       box('body', 'Main text', 'Write the one idea you want your audience to remember.', 6, {
         big: true,
+        ko: { label: '본문', start: '청중이 꼭 기억했으면 하는 한 가지를 적어 보세요.' },
       }),
     ],
     render: renderStatement,

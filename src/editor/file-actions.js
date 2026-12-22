@@ -3,6 +3,7 @@ import { deck, replaceDeck, starter } from '../deck/model.js';
 import { $, isPresenting, toast, waitFrame } from './dom.js';
 import { editHistory, endTyping, initializeHistory } from './history.js';
 import { readingPictures } from './inspector.js';
+import { t } from './language.js';
 import { closeOutline, finishEmptyHeadings } from './outline.js';
 import { changed, selectSlide } from './session.js';
 import { isReady } from './status.js';
@@ -31,7 +32,7 @@ function fileProblem(title, detail) {
   $('fileTitle').textContent = title;
   $('fileNote').textContent = detail;
   $('fileProgress').hidden = true;
-  $('fileCancel').textContent = 'Close';
+  $('fileCancel').textContent = t('Close', '닫기');
   $('fileCancel').disabled = false;
   if (!$('fileStatus').open) $('fileStatus').showModal();
 }
@@ -56,12 +57,15 @@ async function fileAction(label, operation, choose) {
     if (target === canceledPicker) return;
     $('fileTitle').textContent = label;
     $('fileProgress').hidden = false;
-    $('fileCancel').textContent = 'Cancel';
-    progress(readingPictures.size ? 'Finishing image uploads…' : 'Preparing the presentation…');
+    $('fileCancel').textContent = t('Cancel', '취소');
+    const preparing = t('Preparing the presentation…', '프레젠테이션 준비 중…');
+    progress(
+      readingPictures.size ? t('Finishing image uploads…', '이미지 업로드 마무리 중…') : preparing,
+    );
     $('fileStatus').showModal();
     if (readingPictures.size) await Promise.all([...readingPictures]);
     await waitFrame();
-    progress('Preparing the presentation…');
+    progress(preparing);
     const message = await operation(progress, task.signal, target);
     if (!task.signal.aborted) {
       $('fileStatus').close();
@@ -70,8 +74,12 @@ async function fileAction(label, operation, choose) {
   } catch (err) {
     if (!task.signal.aborted) {
       fileProblem(
-        'Could not finish',
-        err?.userMessage || 'The file could not be created. Your slides are still here.',
+        t('Could not finish', '작업을 완료하지 못했습니다.'),
+        err?.userMessage ||
+          t(
+            'The file could not be created. Your slides are still here.',
+            '파일을 만들 수 없습니다. 현재 슬라이드는 그대로 유지됩니다.',
+          ),
       );
       console.warn('ordo file operation', err.message);
     }
@@ -84,7 +92,7 @@ async function fileAction(label, operation, choose) {
 function saveProject(asCopy = false) {
   finishEmptyHeadings();
   return fileAction(
-    'Saving project',
+    t('Saving project', '프로젝트 저장 중'),
     async (progress, signal, target) => {
       const project = await projectBlob();
       signal.throwIfAborted();
@@ -93,10 +101,18 @@ function saveProject(asCopy = false) {
         changed(true, false);
         return message;
       }
-      progress('Downloading your project…');
+      progress(t('Downloading your project…', '프로젝트 다운로드 중…'));
       downloadBlob(project, portableName('ordo'));
-      if (activeFile()) return 'Saved a copy. Save still updates ' + activeFile().handle.name + '.';
-      return 'Downloaded a .ordo project. Open it with Load.';
+      const current = activeFile();
+      if (current)
+        return t(
+          `Saved a copy. Save still updates ${current.handle.name}.`,
+          `사본을 저장했습니다. ‘저장’을 누르면 기존 파일 ‘${current.handle.name}’에 저장됩니다.`,
+        );
+      return t(
+        'Downloaded a .ordo project. Open it with Load.',
+        '.ordo 프로젝트를 다운로드했습니다. ‘불러오기’로 열 수 있습니다.',
+      );
     },
     () => selectSaveTarget(asCopy),
   );
@@ -104,7 +120,7 @@ function saveProject(asCopy = false) {
 
 function openProject(file, launchHandle = null) {
   return fileAction(
-    'Loading presentation',
+    t('Loading presentation', '프레젠테이션 불러오는 중'),
     async (progress, signal, chosen) => {
       const { file: source, handle } = chosen;
       const next = await readPortable(source, progress);
@@ -121,14 +137,23 @@ function openProject(file, launchHandle = null) {
         replaceDeck(before);
         refreshGlobal();
         selectSlide(deck.active, true, true);
-        throw fileError('These slides could not be displayed. The open presentation was kept.');
+        throw fileError(
+          t(
+            'These slides could not be displayed. The open presentation was kept.',
+            '슬라이드를 표시할 수 없습니다. 열려 있던 프레젠테이션은 그대로 유지됩니다.',
+          ),
+        );
       }
       if (handle && /\.ordo$/i.test(handle.name) && typeof handle.createWritable === 'function')
         rememberFile({ handle, signature });
       else updateFileTarget();
       changed(true);
       setTrayMobile(false);
-      return 'Loaded ' + outputLength() + ' slides · Undo to go back';
+      const count = outputLength();
+      return t(
+        `Loaded ${count} slides · Undo to go back`,
+        `슬라이드 ${count}장을 불러왔습니다. ‘실행 취소’로 되돌릴 수 있습니다.`,
+      );
     },
     file ? () => ({ file, handle: launchHandle }) : choosePresentation,
   );
@@ -163,7 +188,7 @@ function initFiles() {
   $('saveAs').onclick = () => saveProject(true);
   $('exportHTML').onclick = () => {
     finishEmptyHeadings();
-    fileAction('Exporting standalone HTML', exportStandalone);
+    fileAction(t('Exporting standalone HTML', '독립 실행형 HTML 내보내는 중'), exportStandalone);
   };
   $('newProject').onclick = () => {
     if (!isReady || fileTask) return;
@@ -176,11 +201,16 @@ function initFiles() {
     selectSlide(0, true, true);
     changed(true);
     setTrayMobile(false);
-    toast('New presentation · Undo to go back');
+    toast(
+      t(
+        'New presentation · Undo to go back',
+        '새 프레젠테이션을 만들었습니다. ‘실행 취소’로 되돌릴 수 있습니다.',
+      ),
+    );
   };
   $('exportPDF').onclick = () => {
     finishEmptyHeadings();
-    fileAction('Exporting PDF', exportPdfDocument);
+    fileAction(t('Exporting PDF', 'PDF 내보내는 중'), exportPdfDocument);
   };
   document.addEventListener('keydown', (event) => {
     if (
@@ -218,14 +248,25 @@ function initFiles() {
     e.preventDefault();
     const f = e.dataTransfer.files[0];
     if (f && /\.(ordo|html?)$/i.test(f.name)) openProject(f);
-    else toast('Drop a .ordo project or an editable HTML presentation.');
+    else
+      toast(
+        t(
+          'Drop a .ordo project or an editable HTML presentation.',
+          '.ordo 프로젝트나 편집 가능한 HTML 프레젠테이션을 끌어다 놓으세요.',
+        ),
+      );
   });
 }
 
 // Start with a clean history only when the launched file actually opened.
 async function openLaunchedProject(h, isFirstLaunch) {
   if (fileTask || document.querySelector('dialog[open]') || isPresenting()) {
-    toast('Finish the current action and use Load to open your project.');
+    toast(
+      t(
+        'Finish the current action and use Load to open your project.',
+        '현재 작업을 마친 후 ‘불러오기’로 프로젝트를 여세요.',
+      ),
+    );
     return;
   }
   const original = deck;
@@ -237,7 +278,7 @@ async function openLaunchedProject(h, isFirstLaunch) {
     editHistory.future = [];
     endTyping();
     initializeHistory();
-    toast('Opened ' + h.name);
+    toast(t(`Opened ${h.name}`, `‘${h.name}’ 파일을 열었습니다.`));
   }
 
   return true;

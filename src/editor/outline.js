@@ -6,10 +6,12 @@ import {
   outlineText,
   parseHeadings,
 } from '../deck/headings.js';
-import { activeSlide, deck, defaultSectionTitle, starterSubsections } from '../deck/model.js';
+import { activeSlide, deck } from '../deck/model.js';
+import { isExample } from '../slides/examples.js';
 import { $, elem, icon, toast } from './dom.js';
 import { endTyping } from './history.js';
 import { fillPanel } from './inspector.js';
+import { t } from './language.js';
 import { paintPreview, previewSize, repaint, resizeSmall } from './preview.js';
 import { activeReference } from './references.js';
 import { changed, selectSlide } from './session.js';
@@ -37,7 +39,7 @@ function headingFormatSources(input) {
     if (!row) return [];
     const owner = row.group.section,
       key = row.isSub ? 'subs' : 'title';
-    const label = row.isSub ? 'Subsection ' + row.label : 'Section title';
+    const label = row.isSub ? t('Subsection ', '하위 섹션 ') + row.label : t('Section title', '섹션 제목');
     return [{ owner, key, text: owner.fields[key], offset: row.offset || 0, label }];
   }
   if (input?.dataset.key === 'subTitle' && treeTarget) {
@@ -47,7 +49,7 @@ function headingFormatSources(input) {
       // editing, count newly typed leading spaces as part of its value.
       loc.offset -= input.value.length - input.value.trimStart().length;
       loc.offset = Math.max(0, loc.offset);
-      loc.label = 'Subsection ' + (targetHeading(treeTarget)?.num || '');
+      loc.label = t('Subsection ', '하위 섹션 ') + (targetHeading(treeTarget)?.num || '');
       return [loc];
     }
   }
@@ -188,7 +190,9 @@ function changeLevel(i, sub) {
   if (!row || row.isSub === sub) return;
   if (sub && (i === 0 || row.slide?.required)) {
     toast(
-      i === 0 ? 'The outline starts with a section.' : 'Keep the starter section at the top level.',
+      i === 0
+        ? t('The outline starts with a section.', '목차는 섹션으로 시작해야 합니다.')
+        : t('Keep the starter section at the top level.', '기본 섹션은 하위 섹션으로 바꿀 수 없습니다.'),
     );
     return;
   }
@@ -200,7 +204,7 @@ function removeHeading(i) {
   const rows = outlineModel.rows,
     old = rows[i];
   if (!old || (!old.isSub && old.slide?.required)) {
-    toast('The starter section stays in the outline.');
+    toast(t('The starter section stays in the outline.', '목차에서 기본 섹션은 삭제할 수 없습니다.'));
     return;
   }
   rows.splice(i, 1);
@@ -248,14 +252,19 @@ function replaceHeadings(i, incoming, whole = false) {
   if (at === 0 || (!whole && removed[0].slide?.required)) incoming[0].isSub = false;
   // When replacing a complete list, match named sections first to preserve
   // their slide groups even when a pasted outline changes the order.
-  const matches = incoming.map((next) => {
+  function matchTitle(next, group) {
     if (!next.text) return null;
     const r = removed.find(
-      (old) => left.has(old) && old.text.trim() === next.text && old.isSub === next.isSub,
+      (old) =>
+        left.has(old) &&
+        (!group || old.group === group) &&
+        old.isSub === next.isSub &&
+        old.text.trim() === next.text,
     );
     if (r) left.delete(r);
     return r || null;
-  });
+  }
+  const matches = incoming.map((next) => (next.isSub ? null : matchTitle(next)));
   const protectedRow = removed.find((r) => r.slide?.required);
   if (protectedRow && left.has(protectedRow)) {
     let idx = incoming.findIndex((r, j) => !r.isSub && !matches[j]);
@@ -265,6 +274,16 @@ function replaceHeadings(i, incoming, whole = false) {
     }
     matches[idx] = protectedRow;
     left.delete(protectedRow);
+  }
+  // Reserve repeated subsection names for their original sections before
+  // looking for headings that moved to a different section.
+  let group;
+  for (const [j, next] of incoming.entries()) {
+    if (!next.isSub) group = matches[j]?.group;
+    else if (group) matches[j] = matchTitle(next, group);
+  }
+  for (const [j, next] of incoming.entries()) {
+    if (next.isSub && !matches[j]) matches[j] = matchTitle(next);
   }
   const fresh = incoming.map((item, j) => {
     const row =
@@ -284,11 +303,10 @@ function isStarterOutline() {
   const { rows, members } = outlineModel;
   return (
     !members.length &&
-    rows.length === starterSubsections.length + 1 &&
     rows[0].slide?.required &&
-    rows[0].text === defaultSectionTitle &&
-    rows.every((row) => !row.marks && !row.refs) &&
-    starterSubsections.every((title, i) => rows[i + 1].isSub && rows[i + 1].text === title)
+    isExample(rows[0].slide, 'title') &&
+    isExample(rows[0].slide, 'subs') &&
+    rows.slice(1).every((row) => row.isSub)
   );
 }
 
@@ -404,9 +422,9 @@ function drawHeadings(index) {
       num = elem('label', 'outlineNumberLabel', row.label);
     input.setAttribute(
       'aria-label',
-      (row.isSub ? 'Subsection ' : 'Section ') + row.label.replace(/\.$/, ''),
+      (row.isSub ? t('Subsection ', '하위 섹션 ') : t('Section ', '섹션 ')) + row.label.replace(/\.$/, ''),
     );
-    input.placeholder = row.isSub ? 'Subsection title' : 'Section title';
+    input.placeholder = row.isSub ? t('Subsection title', '하위 섹션 제목') : t('Section title', '섹션 제목');
     input.id = 'outlineLine' + i;
     input.dataset.rowIndex = i;
     input.rows = 1;
@@ -450,8 +468,8 @@ function drawHeadings(index) {
     item.append(num, input);
     if (!row.slide?.required) {
       const remove = elem('button', 'removeHeading');
-      remove.title = 'Remove heading and keep content slides';
-      remove.setAttribute('aria-label', 'Remove heading ' + row.label);
+      remove.title = t('Remove heading and keep content slides', '제목만 삭제하고 내용 슬라이드는 유지');
+      remove.setAttribute('aria-label', t('Remove heading ' + row.label, row.label + ' 제목 삭제'));
       remove.append(icon('x'));
       remove.onclick = () => removeHeading(i);
       item.append(remove);
@@ -463,8 +481,15 @@ function drawHeadings(index) {
   for (const input of outlineList.querySelectorAll('textarea')) sizeHeading(input);
   markOutline(Math.min(index, outlineModel.rows.length - 1));
 }
+function updateOutlineToggle() {
+  const toggle = $('outlineToggle');
+  toggle.title = isOutlineOpen() ? t('Close outline', '목차 닫기') : t('Edit outline', '목차 편집');
+  toggle.setAttribute('aria-label', toggle.title);
+  toggle.setAttribute('aria-expanded', String(isOutlineOpen()));
+}
 function refreshOutline() {
   if (!isOutlineOpen()) return;
+  updateOutlineToggle();
   outlineModel = readOutline();
   resetWholeSelection();
   drawHeadings(outlineIndex);
@@ -479,10 +504,6 @@ function openOutline() {
   if (smallScreen.matches) setTrayMobile(true);
   $('app').classList.add('outlineOpen');
   $('outlineEditor').hidden = false;
-  const toggle = $('outlineToggle');
-  toggle.setAttribute('aria-expanded', 'true');
-  toggle.title = 'Close outline';
-  toggle.setAttribute('aria-label', 'Close outline');
   $('navToggle').setAttribute('aria-expanded', 'true');
   const active = activeSlide(),
     source = positions.get(active)?.section;
@@ -502,7 +523,7 @@ function openOutline() {
   const starter =
     isStarterOutline() ||
     (outlineModel.rows.length === 1 &&
-      outlineModel.rows[0].text === defaultSectionTitle &&
+      isExample(outlineModel.rows[0].slide, 'title') &&
       !outlineModel.members.length);
   if (starter) {
     // The automatic selection is a typing shortcut. Keep the example rows
@@ -559,10 +580,7 @@ function closeOutline(retain = true) {
   endTyping();
   $('app').classList.remove('outlineOpen');
   $('outlineEditor').hidden = true;
-  const toggle = $('outlineToggle');
-  toggle.setAttribute('aria-expanded', 'false');
-  toggle.title = 'Edit outline';
-  toggle.setAttribute('aria-label', 'Edit outline');
+  updateOutlineToggle();
   outlineList.replaceChildren();
   outlineModel = null;
   if (selected && selected.key !== 'parent' && selected.section === activeSlide())

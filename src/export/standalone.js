@@ -1,4 +1,5 @@
 import { $ } from '../editor/dom.js';
+import { t } from '../editor/language.js';
 import { downloadBlob, portableName } from '../files/handles.js';
 import { projectRecord } from '../files/project.js';
 
@@ -10,7 +11,7 @@ function mountShell() {
   ordoHead = document.head.cloneNode(true);
   ordoHead.querySelectorAll('[data-hosted]').forEach((node) => node.remove());
   ordoUI = $('ordoUI');
-  ordoUI.after(ordoUI.content.cloneNode(true));
+  return ordoUI.content.cloneNode(true);
 }
 
 async function exportStandalone(progress, signal) {
@@ -18,7 +19,7 @@ async function exportStandalone(progress, signal) {
     .replace(/</g, '\\u003c')
     .replace(/>/g, '\\u003e')
     .replace(/&/g, '\\u0026');
-  progress('Embedding the editor and fonts…');
+  progress(t('Embedding the editor and fonts…', '편집기와 글꼴을 파일에 포함하는 중…'));
   const { head, ui, scripts } = window.ordoHosted
     ? await window.ordoHosted.portableAssets(
         ordoHead.cloneNode(true),
@@ -46,7 +47,7 @@ async function exportStandalone(progress, signal) {
     { type: 'text/html;charset=utf-8' },
   );
   downloadBlob(html, portableName('html'));
-  return 'Standalone HTML exported';
+  return t('Standalone HTML exported', '독립 실행형 HTML 파일을 내보냈습니다.');
 }
 
 export { exportStandalone, mountShell };

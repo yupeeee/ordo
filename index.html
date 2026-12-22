@@ -20,6 +20,7 @@
     <link rel="stylesheet" href="./src/styles/opening.css" data-hosted />
     <link rel="preload" href="./assets/brand/Logo-Color.svg" as="image" fetchpriority="high" data-hosted />
     <link rel="modulepreload" href="./src/hosted/loading.js" data-hosted />
+    <link rel="modulepreload" href="./src/editor/language.js" data-hosted />
     <link rel="modulepreload" href="./src/hosted/precache.js" data-hosted />
     <link rel="modulepreload" href="./src/hosted/start.js" data-hosted />
     <link rel="modulepreload" href="./src/main.js" data-hosted />
@@ -46,6 +47,7 @@
     <link rel="preload" as="style" href="./src/styles/menus.css" />
     <link rel="preload" as="style" href="./src/styles/formatting.css" />
     <link rel="preload" as="style" href="./src/styles/citations.css" />
+    <link rel="preload" as="style" href="./src/styles/korean.css" data-hosted />
     <link rel="preload" as="style" href="./vendor/katex/katex.min.css" />
 
     <!-- These faces are visible on the opening deck at every screen size. -->
@@ -138,6 +140,27 @@
               <span data-icon="footer"></span>
               <input type="text" id="footer" maxlength="750" placeholder="Add footer" aria-label="Footer text" />
             </label>
+            <div class="popwrap" id="languageWrap">
+              <button
+                id="languageToggle"
+                class="actionToggle languageSymbol"
+                aria-label="Editor language"
+                title="Editor language"
+                aria-haspopup="menu"
+                aria-controls="languageMenu"
+                aria-expanded="false"
+              >ENG</button>
+              <div class="pop actionMenu" id="languageMenu" role="menu" aria-labelledby="languageToggle" hidden>
+                <button role="menuitemradio" aria-checked="true" data-language="en" lang="en" tabindex="-1">
+                  <span class="languageSymbol" aria-hidden="true">ENG</span>
+                  English
+                </button>
+                <button role="menuitemradio" aria-checked="false" data-language="ko" lang="ko" tabindex="-1">
+                  <span class="languageSymbol" aria-hidden="true">한</span>
+                  한국어
+                </button>
+              </div>
+            </div>
           </div>
           <div id="filebar" role="group" aria-label="Presentation actions">
             <button

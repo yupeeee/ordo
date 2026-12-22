@@ -1,5 +1,6 @@
 import { citationKey, paperURL } from '../citations/identity.js';
 import { $, elem, icon } from '../editor/dom.js';
+import { t } from '../editor/language.js';
 import { offlineIndex } from './offline-index.js';
 
 // Keep conference browsing dormant until requested. Searches read volume by
@@ -21,14 +22,25 @@ function initPaperBrowser({
     venue = $('indexVenue'),
     year = $('indexYear'),
     papers = $('indexList');
-  const normal = (t) =>
-    t
+  const normal = (text) =>
+    text
       .normalize('NFD')
       .replace(/[\u0300-\u036f]/g, '')
       .toLowerCase()
       .replace(/[^\p{L}\p{N}]+/gu, ' ')
       .trim();
-  const number = (x) => x.toLocaleString('en-US');
+  const number = (x) => x.toLocaleString(t('en-US', 'ko-KR'));
+  const paperCount = (n) => {
+    const total = number(n);
+    return t(`${total} papers`, `논문 ${total}편`);
+  };
+  function matchCount(count, shown) {
+    const total = number(count);
+    const matches = total + (count === 1 ? ' match' : ' matches');
+    return count > shown
+      ? t(`Top ${shown} of ${matches}`, `검색 결과 ${total}건 중 상위 ${shown}건`)
+      : t(matches, `검색 결과 ${total}건`);
+  }
   const dates = () => [
     ...new Set(
       catalog.volumes.filter((v) => !venue.value || v[1] === venue.value).map((v) => v[2]),
@@ -37,7 +49,10 @@ function initPaperBrowser({
   function years() {
     const prior = year.value,
       values = dates();
-    year.replaceChildren(new Option('All years', ''), ...values.map((v) => new Option(v, v)));
+    year.replaceChildren(
+      new Option(t('All years', '전체 연도'), ''),
+      ...values.map((v) => new Option(v, v)),
+    );
     if (values.includes(prior)) year.value = prior;
   }
   function view(enabled) {
@@ -45,8 +60,8 @@ function initPaperBrowser({
     $('citeBrowse').setAttribute('aria-pressed', String(enabled));
     selectors.hidden = choices.hidden = !enabled;
     citeQuery.placeholder = enabled
-      ? 'Title, author, or paper link'
-      : 'Paste a link, BibTeX, or search citations';
+      ? t('Title, author, or paper link', '제목, 저자 또는 논문 링크')
+      : t('Paste a link, BibTeX, or search citations', '링크나 BibTeX 붙여넣기 또는 인용 검색');
     if (!enabled) papers.replaceChildren();
   }
   function stop() {
@@ -66,6 +81,7 @@ function initPaperBrowser({
       initFilters();
       tabs.hidden = false;
     }
+    venue.options[0].text = t('All venues', '모든 학회·학술지');
     venue.value = '';
     years();
     year.value = '';
@@ -113,12 +129,13 @@ function initPaperBrowser({
       if (!current()) return;
       if (done || !papers.childElementCount) paint(s, hits);
       $('indexMatches').textContent = !done
-        ? 'Searching offline…'
+        ? t('Searching offline…', '오프라인에서 검색 중…')
         : !count
-          ? 'No matches. Try fewer words or a different venue.'
-          : (count > hits.length ? 'Top ' + hits.length + ' of ' : '') +
-            number(count) +
-            (count === 1 ? ' match' : ' matches');
+          ? t(
+              'No matches. Try fewer words or a different venue.',
+              '검색 결과가 없습니다. 검색어를 줄이거나 다른 학회나 학술지를 선택하세요.',
+            )
+          : matchCount(count, hits.length);
     };
     try {
       for (const [i, v] of list) {
@@ -155,7 +172,10 @@ function initPaperBrowser({
       report(true);
     } catch {
       if (current())
-        $('indexMatches').textContent = 'The index could not be read. Paste a paper link instead.';
+        $('indexMatches').textContent = t(
+          'The index could not be read. Paste a paper link instead.',
+          '논문 색인을 읽을 수 없습니다. 논문 링크를 붙여넣으세요.',
+        );
     }
   }
   function search(s, query) {
@@ -171,13 +191,9 @@ function initPaperBrowser({
       );
     const total = subset.reduce((n, [, v]) => n + v[3], 0);
     const q = normal(query);
-    const label =
-      number(total) +
-      ' papers' +
-      (venue.value
-        ? ' · ' + venue.value
-        : ' · ' + new Set(subset.map(([, v]) => v[1])).size + ' venues');
-    $('indexMatches').textContent = label;
+    const venues = new Set(subset.map(([, v]) => v[1])).size;
+    $('indexMatches').textContent =
+      paperCount(total) + ' · ' + (venue.value || t(`${venues} venues`, `학회·학술지 ${venues}곳`));
     if ((!q && !(venue.value && year.value)) || (q.length < 2 && /^[a-z]$/i.test(q))) {
       if (venue.value) {
         const byYear = new Map();
@@ -187,7 +203,7 @@ function initPaperBrowser({
           b.type = 'button';
           b.append(
             elem('strong', '', venue.value + ' ' + y),
-            elem('span', '', number(n) + ' papers'),
+            elem('span', '', paperCount(n)),
           );
           b.onclick = () => {
             year.value = y;
@@ -200,20 +216,23 @@ function initPaperBrowser({
         const hint = elem(
           'p',
           'indexHint',
-          'Search by title or author. Choose a venue to see the available years.',
+          t(
+            'Search by title or author. Choose a venue to see the available years.',
+            '제목이나 저자로 검색하세요. 학회나 학술지를 선택하면 검색 가능한 연도가 표시됩니다.',
+          ),
         );
         papers.append(hint);
       }
       return;
     }
-    $('indexMatches').textContent = 'Searching ' + number(total) + ' papers…';
+    $('indexMatches').textContent = t(
+      `Searching ${number(total)} papers…`,
+      `논문 ${number(total)}편 검색 중…`,
+    );
     s.browseTimer = setTimeout(() => run(s, job, subset, q), 205);
   }
   function initFilters() {
-    venue.replaceChildren(
-      new Option('All venues', ''),
-      ...catalog.venues.map((v) => new Option(v, v)),
-    );
+    venue.replaceChildren(new Option('', ''), ...catalog.venues.map((v) => new Option(v, v)));
     $('citeCurrent').onclick = () => switchTo(false);
     $('citeBrowse').onclick = () => switchTo(true);
     venue.onchange = () => {

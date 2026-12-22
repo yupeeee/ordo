@@ -1,6 +1,7 @@
 import { elem } from '../../editor/dom.js';
 import { copyDraft } from '../../editor/history.js';
 import { textField } from '../../editor/inspector.js';
+import { language, t } from '../../editor/language.js';
 import { repaint } from '../../editor/preview.js';
 import { changed } from '../../editor/session.js';
 import { catalog } from '../catalog.js';
@@ -13,16 +14,25 @@ import {
   setGridCellSpans,
   tableData,
 } from './model.js';
+import { gridCellLabel } from './selection.js';
 import { adjustMarks } from '../../text/ranges.js';
 
-function createTableEditor(slide) {
+// A language refresh replaces the panel. Keep transient table controls out of
+// the project and only transfer them when rebuilding the same slide.
+const tableViews = new WeakMap();
+
+function captureTableView(panel, slide) {
+  return tableViews.get(panel.querySelector('.tableEditor'))?.(slide);
+}
+
+function createTableEditor(slide, view) {
   const caption = catalog.table.fields.find((f) => f.key === 'caption');
   const panel = document.createDocumentFragment();
-  panel.append(tableEditor(slide), textField(caption, slide));
+  panel.append(tableEditor(slide, view), textField(caption, slide));
   return panel;
 }
 
-function tableEditor(s) {
+function tableEditor(s, view) {
   const wrap = elem('section', 'tableEditor'),
     body = elem('div', 'gridBody'),
     sizeBar = elem('div', 'gridSize');
@@ -32,7 +42,10 @@ function tableEditor(s) {
   const hint = elem(
     'p',
     'hint',
-    'The first row contains the headings. You can paste cells from a spreadsheet.',
+    t(
+      'The first row contains the headings. You can paste cells from a spreadsheet.',
+      '첫 번째 행은 열 제목으로 사용됩니다. 스프레드시트에서 복사한 셀을 붙여넣을 수 있습니다.',
+    ),
   );
   const alert = elem('p', 'gridNote'),
     hiddenNote = elem('p', 'gridHidden');
@@ -41,7 +54,7 @@ function tableEditor(s) {
     header = elem('div', 'dialogHeader');
   dialog.id = 'gridDialog';
   dialog.setAttribute('aria-labelledby', 'gridHeading');
-  const heading = elem('h2', '', 'Edit table');
+  const heading = elem('h2', '', t('Edit table', '표 편집'));
   heading.id = 'gridHeading';
   const button = (id, label, cls = '') => {
     const b = elem('button', cls, label);
@@ -49,10 +62,10 @@ function tableEditor(s) {
     b.id = id;
     return b;
   };
-  const done = button('gridDone', 'Done', 'primary'),
-    expand = button('expandTable', 'Expand');
-  const gridTab = button('gridCells', 'Cells'),
-    pasteTab = button('gridPaste', 'Paste text');
+  const done = button('gridDone', t('Done', '완료'), 'primary'),
+    expand = button('expandTable', t('Expand', '확대'));
+  const gridTab = button('gridCells', t('Cells', '셀')),
+    pasteTab = button('gridPaste', t('Paste text', '텍스트 붙여넣기'));
   const textBox = textField(
       catalog.table.fields.find((f) => f.key === 'rows'),
       s,
@@ -62,10 +75,13 @@ function tableEditor(s) {
   raw.wrap = 'off';
   textBox.classList.add('gridPlain');
   const actions = elem('div', 'gridActions'),
-    clear = button('gridClear', 'Clear values'),
-    restore = button('gridRestore', 'Restore cells');
-  clear.title = 'Clear visible cells only. Keep the caption and hidden cells.';
-  restore.hidden = true;
+    clear = button('gridClear', t('Clear values', '값 지우기')),
+    restore = button('gridRestore', t('Restore cells', '셀 복원'));
+  clear.title = t(
+    'Clear visible cells only. Keep the caption and hidden cells.',
+    '보이는 셀의 값만 지웁니다. 캡션과 숨겨진 셀은 유지됩니다.',
+  );
+  restore.hidden = !view?.previous;
   actions.append(clear, restore);
   header.append(heading, done);
   dialog.append(header);
@@ -76,7 +92,7 @@ function tableEditor(s) {
   svg.setAttribute('aria-hidden', 'true');
   svg.innerHTML = '<path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"/>';
   expand.prepend(svg);
-  expand.setAttribute('aria-label', 'Expand table editor');
+  expand.setAttribute('aria-label', t('Expand table editor', '표 편집기 확대'));
   expand.setAttribute('aria-haspopup', 'dialog');
   toolbar.append(tabs, expand);
   wrap.append(body, dialog);
@@ -84,15 +100,23 @@ function tableEditor(s) {
   let rows = tableData(s),
     columns = width(rows),
     stored = s.grid?.source === s.fields.rows ? s.grid.hidden || {} : {},
-    previous = null;
+    previous = view?.previous ?? null;
+  const initialLanguage = language;
+  tableViews.set(wrap, (slide) => {
+    if (slide !== s || language === initialLanguage) return;
+    const area = textBox.hidden ? viewport : raw;
+    return { previous, cells: textBox.hidden, left: area.scrollLeft, top: area.scrollTop };
+  });
   const maxRows = Math.max(50, rows.length),
     maxCols = Math.max(26, columns);
   function width(data) {
     return data.reduce((n, row) => Math.max(n, row.length), 1);
   }
-  function field(label, max) {
+  function field(dimension, max) {
+    const isRows = dimension === 'Rows';
+    const label = t(dimension, isRows ? '행' : '열');
     const group = elem('div', 'gridDimension'),
-      id = 'table' + label,
+      id = 'table' + dimension,
       title = elem('label', 'fldTitle', label);
     title.htmlFor = id;
     const controls = elem('div', 'gridStepper'),
@@ -106,12 +130,12 @@ function tableEditor(s) {
     input.inputMode = 'numeric';
     const less = button(id + 'Less', '−'),
       more = button(id + 'More', '+');
-    less.setAttribute('aria-label', 'Decrease ' + label.toLowerCase());
-    more.setAttribute('aria-label', 'Increase ' + label.toLowerCase());
-    const count = () => (label === 'Rows' ? rows.length : columns);
+    less.setAttribute('aria-label', t('Decrease ' + dimension.toLowerCase(), label + ' 수 줄이기'));
+    more.setAttribute('aria-label', t('Increase ' + dimension.toLowerCase(), label + ' 수 늘리기'));
+    const count = () => (isRows ? rows.length : columns);
     function apply(n) {
       if (Number.isInteger(n) && n > 0 && n <= max && n !== count()) {
-        if (label === 'Rows') resize(n, columns);
+        if (isRows) resize(n, columns);
         else resize(rows.length, n);
         commit();
         draw();
@@ -211,7 +235,10 @@ function tableEditor(s) {
     const h = Math.max(rows.length, r + data.length),
       w = Math.max(columns, c + width(data));
     if (h > maxRows || w > maxCols) {
-      alert.textContent = 'This range is too large. Paste a smaller selection.';
+      alert.textContent = t(
+        'This range is too large. Paste a smaller selection.',
+        '선택 범위가 너무 큽니다. 범위를 줄여서 붙여넣으세요.',
+      );
       return;
     }
     snapshot();
@@ -230,7 +257,7 @@ function tableEditor(s) {
     syncRows();
     syncColumns();
     const table = elem('table', 'gridTable');
-    table.setAttribute('aria-label', 'Table cells');
+    table.setAttribute('aria-label', t('Table cells', '표 셀'));
     table.style.setProperty('--columns', columns);
     const head = elem('thead'),
       content = elem('tbody');
@@ -242,7 +269,10 @@ function tableEditor(s) {
     gridTab.disabled = oversized;
     if (oversized) {
       mode(false);
-      alert.textContent = 'Use fewer rows or columns to edit individual cells.';
+      alert.textContent = t(
+        'Use fewer rows or columns to edit individual cells.',
+        '개별 셀을 편집하려면 행이나 열 수를 줄이세요.',
+      );
       return;
     }
     rows.forEach((line, r) => {
@@ -252,10 +282,10 @@ function tableEditor(s) {
           input = elem('textarea', 'tableCell');
         input.rows = 1;
         input.value = line[c] || '';
-        input.setAttribute('aria-label', 'Row ' + (r + 1) + ', column ' + (c + 1));
+        input.setAttribute('aria-label', gridCellLabel(r, c));
         input.dataset.row = r;
         input.dataset.col = c;
-        input.placeholder = r ? '' : 'Header';
+        input.placeholder = r ? '' : t('Header', '열 제목');
         input.spellcheck = false;
         input.autocomplete = 'off';
         input.wrap = 'off';
@@ -282,7 +312,7 @@ function tableEditor(s) {
     });
     viewport.replaceChildren(table);
     hiddenNote.textContent = Object.keys(stored).length
-      ? 'Increase the table size to restore hidden cells.'
+      ? t('Increase the table size to restore hidden cells.', '표 크기를 늘리면 숨겨진 셀이 복원됩니다.')
       : '';
   }
   function mode(cells) {
@@ -337,9 +367,14 @@ function tableEditor(s) {
     if (e.clientX < b.left || e.clientX > b.right || e.clientY < b.top || e.clientY > b.bottom)
       dialog.close();
   };
-  mode(true);
+  mode(view?.cells ?? true);
   draw();
+  if (view)
+    requestAnimationFrame(() => {
+      const area = textBox.hidden ? viewport : raw;
+      area.scrollTo(view.left, view.top);
+    });
   return wrap;
 }
 
-export { createTableEditor };
+export { captureTableView, createTableEditor };

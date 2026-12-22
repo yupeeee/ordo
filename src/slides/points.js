@@ -2,10 +2,11 @@ import { activeSlide } from '../deck/model.js';
 import { openCitation } from '../editor/citation-dialog.js';
 import { $, elem, icon } from '../editor/dom.js';
 import { fillPanel, textField } from '../editor/inspector.js';
+import { t } from '../editor/language.js';
 import { repaint } from '../editor/preview.js';
 import { changed } from '../editor/session.js';
 import { ACC, DARK, boxAt } from '../render/geometry.js';
-import { catalog } from './catalog.js';
+import { forgetExample, isExample, moveExample } from './examples.js';
 import { box, field, heading } from './fields.js';
 
 function pointData({ fields, pointCount }) {
@@ -42,11 +43,15 @@ function pointTypes() {
       name: 'List',
       category: 'Text',
       fields: [
-        ...heading('2.1', 'Key points'),
-        field('h1', 'First point', 'First point'),
-        box('p1', 'First explanation', 'State your main idea in one sentence.'),
-        field('h2', 'Second point', 'Second point'),
-        box('p2', 'Second explanation', 'Support it with a reason or an example.'),
+        ...heading('2.1', 'Key points', '핵심 내용'),
+        field('h1', 'First point', 'First point', 1, { ko: { start: '첫 번째 요점' } }),
+        box('p1', 'First explanation', 'State your main idea in one sentence.', 3, {
+          ko: { start: '핵심 내용을 한 문장으로 정리하세요.' },
+        }),
+        field('h2', 'Second point', 'Second point', 1, { ko: { start: '두 번째 요점' } }),
+        box('p2', 'Second explanation', 'Support it with a reason or an example.', 3, {
+          ko: { start: '근거나 예시를 들어 설명하세요.' },
+        }),
       ],
       ...common,
     },
@@ -55,11 +60,15 @@ function pointTypes() {
       name: 'Columns',
       category: 'Text',
       fields: [
-        ...heading('2.2', 'Comparison'),
-        field('h1', 'Left heading', 'Option 1'),
-        box('p1', 'Left text', 'Describe the first option and its main benefit.'),
-        field('h2', 'Right heading', 'Option 2'),
-        box('p2', 'Right text', 'Show how the second option differs.'),
+        ...heading('2.2', 'Comparison', '비교'),
+        field('h1', 'Left heading', 'Option 1', 1, { ko: { start: '대안 1' } }),
+        box('p1', 'Left text', 'Describe the first option and its main benefit.', 3, {
+          ko: { start: '첫 번째 대안과 주요 장점을 설명하세요.' },
+        }),
+        field('h2', 'Right heading', 'Option 2', 1, { ko: { start: '대안 2' } }),
+        box('p2', 'Right text', 'Show how the second option differs.', 3, {
+          ko: { start: '두 번째 대안은 어떤 점이 다른지 보여 주세요.' },
+        }),
       ],
       ...common,
     },
@@ -68,6 +77,11 @@ function pointTypes() {
 
 // Move the field text, formatting ranges and links together when a row is removed.
 function removePoint(slide, index) {
+  for (const prefix of ['h', 'p']) {
+    forgetExample(slide, prefix + index);
+    for (let i = index; i < slide.pointCount; i++)
+      moveExample(slide, prefix + (i + 1), prefix + i);
+  }
   for (const name of ['fields', 'marks', 'refs']) {
     const data = slide[name];
     if (!data) continue;
@@ -85,17 +99,17 @@ function removePoint(slide, index) {
 }
 
 function pointEditor(slide) {
-  const noun = slide.id === 'columns' ? 'Column' : 'Item';
+  const noun = slide.id === 'columns' ? t('Column', '단') : t('Item', '항목');
   const count = slide.pointCount;
   const wrap = elem('div', 'points'),
     bar = elem('div', 'pointBar'),
-    title = elem('b', '', noun + 's');
+    title = elem('b', '', noun + t('s', ''));
   const badge = elem('span', '', String(count));
   badge.id = 'pointCount';
   const add = elem('button');
   add.id = 'addPoint';
   add.type = 'button';
-  add.append(icon('plus'), document.createTextNode('Add ' + noun.toLowerCase()));
+  add.append(icon('plus'), document.createTextNode(t('Add ' + noun.toLowerCase(), noun + ' 추가')));
   title.append(badge);
   bar.append(title, add);
   wrap.append(bar);
@@ -126,8 +140,8 @@ function pointEditor(slide) {
       remove = elem('button');
     remove.type = 'button';
     remove.disabled = count === 1;
-    remove.setAttribute('aria-label', 'Remove ' + label.toLowerCase());
-    remove.append(icon('x'), document.createTextNode('Remove'));
+    remove.setAttribute('aria-label', t('Remove ' + label.toLowerCase(), label + ' 삭제'));
+    remove.append(icon('x'), document.createTextNode(t('Remove', '삭제')));
     remove.onclick = () => {
       if (activeSlide() !== slide || slide.pointCount < 2) return;
       removePoint(slide, j);
@@ -136,29 +150,26 @@ function pointEditor(slide) {
     head.append(elem('span', '', label), remove);
     const headingKey = 'h' + j;
     const headingInput = textField(
-      field(headingKey, label + ' heading', '', 1, { placeholder: 'Heading' }),
+      field(headingKey, label + t(' heading', ' 제목'), '', 1, { placeholder: t('Heading', '제목') }),
       slide,
     );
     const bodyInput = textField(
-      field('p' + j, label + ' explanation', '', 2, { placeholder: 'Explanation' }),
+      field('p' + j, label + t(' explanation', ' 설명'), '', 2, {
+        placeholder: t('Explanation', '설명'),
+      }),
       slide,
     );
     if (slide.id === 'text') {
-      const cite = elem('button', 'citeBrowseRow', 'Cite');
+      const cite = elem('button', 'citeBrowseRow', t('Cite', '인용'));
       cite.type = 'button';
-      cite.title = 'Cite a paper in this heading';
-      cite.setAttribute('aria-label', 'Cite a paper in item ' + j);
+      cite.title = t('Cite a paper in this heading', '이 제목에 논문 인용 삽입');
+      cite.setAttribute('aria-label', t('Cite a paper in item ' + j, '항목 ' + j + '에 논문 인용 삽입'));
       cite.setAttribute('aria-haspopup', 'dialog');
       cite.onclick = () => {
         const input = headingInput.querySelector('input');
         // A sample heading stands in for the author and year. Keep any
         // custom heading and append a normal inline citation instead.
-        const starter = catalog.text.fields.find((f) => f.key === headingKey)?.start;
-        const replace =
-          input.value === starter &&
-          !slide.marks?.[headingKey]?.length &&
-          !slide.refs?.[headingKey]?.length;
-        openCitation(input, { headingButton: cite, replaceSelection: replace });
+        openCitation(input, { headingButton: cite, replaceSelection: isExample(slide, headingKey) });
       };
       head.insertBefore(cite, remove);
     }
@@ -202,7 +213,8 @@ function renderPoints({ slide, put, classic, warn, paper }) {
   const n = entries.length;
   if (!n) return;
   const v = (wide, tall) => (classic ? tall : wide);
-  const dense = () => warn('For larger text, split these points across slides.');
+  const dense = () =>
+    warn(t('For larger text, split these points across slides.', '글자를 키우려면 항목을 여러 슬라이드에 나누세요.'));
   const x0 = 43,
     w = 874,
     bottom = v(470, 646);

@@ -109,3 +109,15 @@ test('Repeated headings preserve the linked occurrence when the key still matche
   assert.equal(chooseSource(slide, section('Data', 'Data')).key, 'sub:2');
   assert.equal(chooseSource(slide, null), null);
 });
+
+test('Renaming a heading cannot switch between a section and its namesake subsection', () => {
+  const parent = { headingMode: 'parent' };
+  const child = { headingMode: 'sub:1' };
+  const before = section('Methods');
+  chooseSource(parent, before);
+  chooseSource(child, before);
+  const renamed = section('Methods');
+  renamed.items[0].title = 'Approach';
+  assert.equal(chooseSource(parent, renamed).title, 'Approach');
+  assert.equal(chooseSource(child, section('Data')).title, 'Data');
+});

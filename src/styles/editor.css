@@ -90,8 +90,9 @@ h2 {
   height: 21px;
 }
 #fields {
+  --fields-top: 22px;
   min-height: 0;
-  padding: 22px var(--gutter) 28px;
+  padding: var(--fields-top) var(--gutter) 28px;
   overflow: auto;
   flex: 1;
   display: flex;

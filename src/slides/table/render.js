@@ -1,4 +1,5 @@
 import { elem } from '../../editor/dom.js';
+import { t } from '../../editor/language.js';
 import { ACC, DARK, boxAt } from '../../render/geometry.js';
 import { gridCellKey, tableData } from './model.js';
 
@@ -9,7 +10,8 @@ function renderTable({ d, v, put, paper, slide, warn }) {
   const room = d.caption.trim() ? v(301, 436) : v(376, 531);
   const cellWidth = 872 / cols,
     cellHeight = Math.min(v(88, 111), room / n);
-  if (cols > 7 || n > 9) warn('For readability, split this table into smaller tables.');
+  if (cols > 7 || n > 9)
+    warn(t('For readability, split this table into smaller tables.', '읽기 쉽도록 표를 여러 개로 나누세요.'));
   const top = v(90, 106) + (room - n * cellHeight) / 2;
   rows.forEach((row, j) => {
     const mark = boxAt(

@@ -1,6 +1,7 @@
 // Only this static site has a web manifest and a persistent offline cache.
 // Standalone exports do not include this script, its service worker or the index.
 import { startEditor } from '../main.js';
+import { t } from '../editor/language.js';
 import { openEditor } from './loading.js';
 import { portableAssets } from './portable-assets.js';
 
@@ -75,10 +76,16 @@ function createHost() {
 
           first = false;
           if (event.files.length > 1)
-            toast('Opened the first project. Open the remaining files one at a time.');
+            toast(t(
+              'Opened the first project. Open the remaining files one at a time.',
+              '첫 번째 프로젝트를 열었습니다. 나머지 파일은 하나씩 열어 주세요.',
+            ));
         })
         .catch(() =>
-          fileProblem('Could not open the project', 'Select Load and choose the .ordo file again.'),
+          fileProblem(
+            t('Could not open the project', '프로젝트를 열 수 없습니다.'),
+            t('Select Load and choose the .ordo file again.', '불러오기를 눌러 .ordo 파일을 다시 선택하세요.'),
+          ),
         );
     });
   }

@@ -1,5 +1,6 @@
 import { accents, deck, defaultAccent } from '../deck/model.js';
 import { $, elem } from './dom.js';
+import { t } from './language.js';
 import { previewSize, repaint, resizeSmall } from './preview.js';
 import { changed } from './session.js';
 import { showSlide } from './tree.js';
@@ -16,15 +17,28 @@ function showColors() {
   $('chooseColor').setAttribute('aria-expanded', 'true');
 }
 
+const shades = {
+  Cherry: '체리',
+  'Electric blue': '일렉트릭 블루',
+  Violet: '보라',
+  Magenta: '마젠타',
+  Emerald: '에메랄드',
+  Azure: '하늘색',
+};
+
 function updateColor() {
   const shade = deck.settings.accent;
   const root = document.documentElement;
   root.style.setProperty('--accent', accents[shade]);
   root.style.setProperty('--slide-ink', shade === defaultAccent ? 'var(--ink)' : '#101014');
-  $('chooseColor').title = 'Accent color · ' + shade;
-  $('chooseColor').setAttribute('aria-label', 'Accent color, ' + shade);
-  for (let b of $('colors').children)
+  const label = t('Accent color', '강조색');
+  const name = t(shade, shades[shade]);
+  $('chooseColor').title = label + ' · ' + name;
+  $('chooseColor').setAttribute('aria-label', label + ', ' + name);
+  for (const b of $('colors').children) {
+    b.querySelector('.colorName').textContent = t(b.dataset.color, shades[b.dataset.color]);
     b.setAttribute('aria-pressed', String(b.dataset.color === shade));
+  }
 }
 
 function refreshGlobal() {
@@ -75,7 +89,7 @@ function initToolbar() {
       dot = elem('span', 'dot');
     dot.style.background = code;
     btn.dataset.color = name;
-    btn.append(dot, document.createTextNode(name));
+    btn.append(dot, elem('span', 'colorName'));
     $('colors').appendChild(btn);
     btn.onclick = () => {
       if (deck.settings.accent !== name) {
@@ -114,7 +128,7 @@ function initToolbar() {
 // Keep menu commands separate from their triggers so Save and Present continue
 // to run synchronously inside the user's click, including on touch screens.
 function closeActionMenus() {
-  for (const toggle of $('filebar').querySelectorAll('.actionToggle[aria-expanded=true]')) {
+  for (const toggle of document.querySelectorAll('.bar .actionToggle[aria-expanded=true]')) {
     $(toggle.getAttribute('aria-controls')).hidden = true;
     toggle.setAttribute('aria-expanded', 'false');
   }
@@ -127,9 +141,9 @@ function initMenus() {
     $('fromCurrent').querySelector('kbd').textContent = '⇧F5';
   }
   const focus = (el) => el.focus({ preventScroll: true });
-  for (const group of $('filebar').querySelectorAll('.actionSplit')) {
-    const toggle = group.querySelector('.actionToggle'),
-      menu = group.querySelector('.actionMenu');
+  for (const toggle of document.querySelectorAll('.bar .actionToggle')) {
+    const group = toggle.closest('.popwrap'),
+      menu = $(toggle.getAttribute('aria-controls'));
     const items = Array.from(menu.querySelectorAll('button'));
     function show(i) {
       closePop();
@@ -138,8 +152,10 @@ function initMenus() {
       focus(items[i]);
     }
     toggle.onclick = () => {
-      if (menu.hidden) show(0);
-      else {
+      if (menu.hidden) {
+        const selected = items.findIndex((item) => item.getAttribute('aria-checked') === 'true');
+        show(Math.max(0, selected));
+      } else {
         closeActionMenus();
         focus(toggle);
       }

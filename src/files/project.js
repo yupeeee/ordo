@@ -1,5 +1,6 @@
 import { buildPositions } from '../deck/derive.js';
 import { deck } from '../deck/model.js';
+import { t } from '../editor/language.js';
 import { imageKeys } from '../slides/figure-layout.js';
 import { fileError } from './handles.js';
 import { fileToken } from './tokens.js';
@@ -51,7 +52,12 @@ async function readPortable(file, progress) {
     let text;
     if (zipped) {
       if (typeof DecompressionStream !== 'function')
-        throw fileError('Open this compressed project in a recent browser.');
+        throw fileError(
+          t(
+            'Open this compressed project in a recent browser.',
+            '이 압축 프로젝트는 최신 버전의 브라우저에서 여세요.',
+          ),
+        );
       text = await new Response(file.stream().pipeThrough(new DecompressionStream('gzip'))).text();
     } else text = await file.text();
     if (!zipped && !text.trimStart().startsWith('{')) {
@@ -66,28 +72,41 @@ async function readPortable(file, progress) {
   } catch (e) {
     if (e.userMessage) throw e;
     throw fileError(
-      'Choose a .ordo project or an editable HTML presentation. Your current slides were kept.',
+      t(
+        'Choose a .ordo project or an editable HTML presentation. Your current slides were kept.',
+        '.ordo 프로젝트나 편집 가능한 HTML 프레젠테이션을 선택하세요. 현재 슬라이드는 그대로 유지됩니다.',
+      ),
     );
   }
-  for (let i = 0; i < next.slides.length; i++) {
-    const s = next.slides[i];
+  await checkFigures(next.slides, progress);
+  progress(t('Opening slides…', '슬라이드 여는 중…'), next.slides.length, next.slides.length);
+  return next;
+}
+
+async function checkFigures(slides, progress) {
+  for (const [i, s] of slides.entries()) {
     for (const key of imageKeys) {
       const image = s.fields[key];
       if (!image) continue;
-      progress('Checking figures on slide ' + (i + 1) + '…', i, next.slides.length);
+      progress?.(
+        t(`Checking figures on slide ${i + 1}…`, `${i + 1}번 슬라이드의 그림 확인 중…`),
+        i,
+        slides.length,
+      );
       const img = new Image();
       img.src = image.data;
       try {
         await img.decode();
       } catch {
         throw fileError(
-          'A figure on slide ' + (i + 1) + ' could not be loaded. The open presentation was kept.',
+          t(
+            `A figure on slide ${i + 1} could not be loaded. The open presentation was kept.`,
+            `${i + 1}번 슬라이드의 그림을 불러올 수 없습니다. 열려 있던 프레젠테이션은 그대로 유지됩니다.`,
+          ),
         );
       }
     }
   }
-  progress('Opening slides…', next.slides.length, next.slides.length);
-  return next;
 }
 
-export { projectBlob, projectRecord, readPortable };
+export { checkFigures, projectBlob, projectRecord, readPortable };

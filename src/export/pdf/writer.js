@@ -2,6 +2,7 @@ import { outputLength } from '../../citations/references.js';
 import { buildPositions } from '../../deck/derive.js';
 import { deck } from '../../deck/model.js';
 import { elem, waitFrame } from '../../editor/dom.js';
+import { t } from '../../editor/language.js';
 import { syncReferenceView } from '../../editor/references.js';
 import { docContext, ref } from './page.js';
 import { downloadBlob, fileError, portableName } from '../../files/handles.js';
@@ -94,7 +95,10 @@ function resources(map) {
 async function exportPdfDocument(progress, signal) {
   if (!window.DecompressionStream || !window.CompressionStream)
     throw fileError(
-      'Open this file in a current version of Chrome, Edge, Firefox or Safari to export a PDF.',
+      t(
+        'Open this file in a current version of Chrome, Edge, Firefox or Safari to export a PDF.',
+        'PDF로 내보내려면 최신 버전의 Chrome, Edge, Firefox 또는 Safari에서 이 파일을 여세요.',
+      ),
     );
   const pdf = new PdfFile(),
     root = pdf.object(''),
@@ -109,7 +113,11 @@ async function exportPdfDocument(progress, signal) {
     buildPositions();
     await document.fonts.ready;
     for (let i = 0; i < total; i++) {
-      progress('Rendering slide ' + (i + 1) + ' of ' + total, i, total + 1);
+      progress(
+        t(`Rendering slide ${i + 1} of ${total}`, `슬라이드 렌더링 중 (${i + 1} / ${total})`),
+        i,
+        total + 1,
+      );
       await waitFrame();
       signal.throwIfAborted();
       // A hidden slide may use a face for the first time during export.
@@ -122,7 +130,11 @@ async function exportPdfDocument(progress, signal) {
       }
       pages.push(await out.page(paper));
     }
-    progress('Embedding fonts and finishing the file…', total, total + 1);
+    progress(
+      t('Embedding fonts and finishing the file…', '글꼴을 포함하고 파일을 마무리하는 중…'),
+      total,
+      total + 1,
+    );
     await waitFrame();
     await out.writeFonts();
     const ids = pages.map((page) => {
@@ -150,7 +162,7 @@ async function exportPdfDocument(progress, signal) {
     signal.throwIfAborted();
     const blob = pdf.finish(ids, root, deck.slides[0].fields.title || 'Presentation');
     downloadBlob(blob, portableName('pdf'));
-    return 'PDF download started · ' + total + ' slides';
+    return t(`PDF download started · ${total} slides`, `PDF 다운로드 시작 · 슬라이드 ${total}장`);
   } finally {
     host.remove();
   }

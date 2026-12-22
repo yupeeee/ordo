@@ -8,6 +8,7 @@ import {
 } from './headings.js';
 import { deck, fixedOpening, isContent, isDivider } from './model.js';
 import { createSlide } from '../slides/catalog.js';
+import { forgetExample } from '../slides/examples.js';
 import { cleanLines } from '../slides/fields.js';
 
 function insertionIndex() {
@@ -40,6 +41,7 @@ function writeHeadings(outlineModel, reorderGroups = false) {
     let sec = group.row.slide;
     if (!sec) {
       sec = group.row.slide = createSlide('section');
+      forgetExample(sec, 'title');
       sec.sectionKey = freshSectionId();
       if (!group.row.text.trim()) sec.pendingHeading = true;
     }

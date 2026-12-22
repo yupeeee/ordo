@@ -1,5 +1,6 @@
 import { $, elem } from '../editor/dom.js';
 import { mediaField, resetEditor, textField } from '../editor/inspector.js';
+import { t } from '../editor/language.js';
 import { measure } from '../render/frame.js';
 import { ACC, DARK } from '../render/geometry.js';
 import { box, field, heading, photo } from './fields.js';
@@ -12,6 +13,7 @@ function figureTypes() {
       field('label' + (i + 1), 'Label', 'abcd'[i], 1, { optional: true }),
       field('caption' + (i + 1), 'Caption', 'Caption for figure ' + (i + 1), 1, {
         optional: true,
+        ko: { start: '그림 ' + (i + 1) + ' 설명' },
       }),
     ])
     .flat();
@@ -21,11 +23,16 @@ function figureTypes() {
       name: 'Figure with text',
       category: 'Research',
       fields: [
-        ...heading('3.1', 'Your figure'),
+        ...heading('3.1', 'Your figure', '그림'),
         photo('image', 'Figure'),
-        field('caption', 'Caption', 'Describe your figure here.', 1, { optional: true }),
-        field('h1', 'Key point', 'Key takeaway'),
-        box('p1', 'Explanation', 'Point out the detail you want your audience to notice.', 4),
+        field('caption', 'Caption', 'Describe your figure here.', 1, {
+          optional: true,
+          ko: { start: '그림을 간단히 설명하세요.' },
+        }),
+        field('h1', 'Key point', 'Key takeaway', 1, { ko: { start: '핵심 메시지' } }),
+        box('p1', 'Explanation', 'Point out the detail you want your audience to notice.', 4, {
+          ko: { start: '청중이 주목해야 할 부분을 짚어 주세요.' },
+        }),
       ],
       initialize: (s) => {
         s.figureSide = 'left';
@@ -37,7 +44,7 @@ function figureTypes() {
       id: 'pair',
       name: 'Figure grid',
       category: 'Research',
-      fields: [...heading('3.2', 'Your figures'), ...figureFields],
+      fields: [...heading('3.2', 'Your figures', '그림 모음'), ...figureFields],
       initialize: (s) => {
         s.figureCount = 2;
         s.figureLayout = '12';
@@ -94,7 +101,7 @@ function figureEditor(s) {
   }
   if (s.id === 'figure') {
     const choices = ['left', 'right'].map((side) => {
-      const text = 'Figure ' + side,
+      const text = t('Figure ' + side, side === 'left' ? '왼쪽' : '오른쪽'),
         sideIcon = elem('span', 'sideDiagram');
       sideIcon.setAttribute('aria-hidden', 'true');
       sideIcon.append(elem('i'), elem('i'));
@@ -102,24 +109,31 @@ function figureEditor(s) {
       item.append(sideIcon, document.createTextNode(text));
       return [side, text, item];
     });
-    chooser('figureSide', 'Placement', choices, s.figureSide, 'side', (side) => {
+    chooser('figureSide', t('Placement', '그림 위치'), choices, s.figureSide, 'side', (side) => {
       s.figureSide = side;
     });
-    const upload = mediaField(photo('image', 'Figure'), s);
+    const upload = mediaField(photo('image', t('Figure', '그림')), s);
     const caption = textField(
-      field('caption', 'Caption', '', 1, { optional: true, placeholder: 'Add a caption' }),
+      field('caption', t('Caption', '캡션'), '', 1, {
+        optional: true,
+        placeholder: t('Add a caption', '캡션 추가'),
+      }),
       s,
     );
-    const heading = textField(field('h1', 'Key point'), s);
-    const text = textField(box('p1', 'Explanation', '', 4), s);
+    const heading = textField(field('h1', t('Key point', '핵심 내용')), s);
+    const text = textField(box('p1', t('Explanation', '설명'), '', 4), s);
     panel.append(upload, caption, heading, text);
     return panel;
   }
   const count = s.figureCount;
   chooser(
     'figureCount',
-    'Figures',
-    [1, 2, 3, 4].map((i) => [i, i + ' figure' + (i === 1 ? '' : 's'), String(i)]),
+    t('Figures', '그림 수'),
+    [1, 2, 3, 4].map((i) => [
+      i,
+      t(i + ' figure' + (i === 1 ? '' : 's'), '그림 ' + i + '개'),
+      String(i),
+    ]),
     count,
     'count',
     (i) => {
@@ -136,29 +150,37 @@ function figureEditor(s) {
       const rows = pattern.split('/');
       const description =
         rows.length === 1
-          ? 'All in one row'
-          : rows[0].length + ' above, ' + rows[1].length + ' below';
+          ? t('All in one row', '한 줄에 모두 배치')
+          : t(
+              `${rows[0].length} above, ${rows[1].length} below`,
+              `위에 ${rows[0].length}개, 아래에 ${rows[1].length}개`,
+            );
       return [pattern, description, diagram(pattern)];
     });
-    chooser('figureLayout', 'Layout', options, s.figureLayout, 'layout', (pattern) => {
+    chooser('figureLayout', t('Layout', '배치'), options, s.figureLayout, 'layout', (pattern) => {
       s.figureLayout = pattern;
     });
   }
-  const hint = elem('p', 'hint', 'Labels and captions are optional.');
+  const hint = elem('p', 'hint', t('Labels and captions are optional.', '라벨과 캡션은 선택 사항입니다.'));
   panel.append(hint);
   for (let i = 1; i <= count; i++) {
-    const title = 'Figure ' + i,
+    const title = t('Figure ', '그림 ') + i,
       section = elem('section', 'figureItem'),
       pair = elem('div', 'figureDetails');
     const upload = mediaField(photo(imageKeys[i - 1], title), s);
     upload.querySelector('.hint')?.remove();
-    const letter = textField(field('label' + i, 'Label', '', 1, { placeholder: 'abcd'[i - 1] }), s);
-    const caption = textField(
-      field('caption' + i, 'Caption', '', 1, { placeholder: 'Add a caption' }),
+    const letter = textField(
+      field('label' + i, t('Label', '라벨'), '', 1, { placeholder: 'abcd'[i - 1] }),
       s,
     );
-    letter.querySelector('input').setAttribute('aria-label', title + ' label');
-    caption.querySelector('input').setAttribute('aria-label', title + ' caption');
+    const caption = textField(
+      field('caption' + i, t('Caption', '캡션'), '', 1, {
+        placeholder: t('Add a caption', '캡션 추가'),
+      }),
+      s,
+    );
+    letter.querySelector('input').setAttribute('aria-label', title + t(' label', ' 라벨'));
+    caption.querySelector('input').setAttribute('aria-label', title + t(' caption', ' 캡션'));
     pair.append(letter, caption);
     section.append(upload, pair);
     panel.append(section);
@@ -179,7 +201,7 @@ function renderFigures({ slide, d, put, media, classic }) {
       hasTitle = d.h1.trim(),
       hasBody = d.p1.trim();
     const capH = cap ? (classic ? 80 : 62) : 0;
-    media('image', 'Figure', figureX, top, 503, area - (capH ? capH + 12 : 0));
+    media('image', t('Figure', '그림'), figureX, top, 503, area - (capH ? capH + 12 : 0));
     if (cap)
       put(d.caption, figureX, bottom - capH, 503, capH, classic ? 24 : 22, 400, '#292930', {
         key: 'caption',
@@ -240,7 +262,7 @@ function renderFigures({ slide, d, put, media, classic }) {
       const x = left + column * (width + gutter);
       media(
         imageKeys[index - 1],
-        slide.figureCount === 1 ? 'Figure' : 'Figure ' + index,
+        t('Figure', '그림') + (slide.figureCount === 1 ? '' : ' ' + index),
         x,
         y,
         width,

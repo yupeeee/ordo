@@ -1,4 +1,5 @@
 import { elem } from '../../editor/dom.js';
+import { t } from '../../editor/language.js';
 import { ACC, DARK, half } from '../../render/geometry.js';
 import { appendRich, citationFragments, inlineCitationNode } from '../../render/rich-text.js';
 import { box, field } from '../fields.js';
@@ -8,22 +9,40 @@ import { applyEmphasis, chunksFor } from '../../text/ranges.js';
 function titleType() {
   const coverFields = [
     box('title', 'Title', 'Write your title here', 3, {
+      // The two sample styles are ordinary editable selections in each language.
+      marks: [
+        { start: 11, end: 16, mask: 1 }, // title
+        { start: 17, end: 21, mask: 2 }, // here
+      ],
       big: true,
       maxlength: 650,
       placeholder: 'Presentation title',
       hint: 'Select text to apply Bold or Accent.',
+      ko: {
+        label: '제목',
+        start: '발표 제목을 입력하세요',
+        marks: [
+          { start: 3, end: 5, mask: 1 }, // 제목
+          { start: 7, end: 12, mask: 2 }, // 입력하세요
+        ],
+        placeholder: '발표 제목',
+        hint: '텍스트를 선택하면 굵게 표시하거나 강조색을 적용할 수 있습니다.',
+      },
     }),
     field('name', 'Presenter(s)', 'Your name here', 1, {
       optional: true,
       placeholder: 'Your name',
+      ko: { label: '발표자', placeholder: '이름', start: '발표자 이름' },
     }),
     field('affiliation', 'Affiliation(s)', 'Your affiliation here', 1, {
       optional: true,
       placeholder: 'Department or institution',
+      ko: { label: '소속', placeholder: '학과 또는 기관', start: '소속 기관' },
     }),
     field('email', 'Email(s)', 'your@email.here', 1, {
       optional: true,
       placeholder: 'Email address',
+      ko: { label: '이메일', placeholder: '이메일 주소', start: 'name@example.com' },
     }),
   ];
   return {
@@ -32,15 +51,6 @@ function titleType() {
     category: 'Structure',
     fields: coverFields,
     cover: true,
-    initialize(slide) {
-      // The example uses the same editable ranges as a text selection.
-      slide.marks = {
-        title: [
-          { start: 11, end: 16, mask: 1 }, // title
-          { start: 17, end: 21, mask: 2 }, // here
-        ],
-      };
-    },
     getTextFields: () => coverFields.map((f) => f.key),
     render: renderTitle,
   };
@@ -143,7 +153,8 @@ function renderTitle({
   const contact = contactFields.filter(({ key }) => d[key].trim());
   if (d.title.trim()) {
     const { marks, notice, plan, links, mixedParts } = titleLayout(slide, d.title);
-    if (notice) warn(notice);
+    if (notice)
+      warn(t(notice, '제목이 너무 길어 자동으로 배치할 수 없습니다. 제목을 줄이면 계단식 배치가 복원됩니다.'));
     if (plan) {
       let cursor = 207 - plan.lines.reduce((a, l) => a + l.lineH + l.before, 0) / 2;
       const rows = [];

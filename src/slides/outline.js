@@ -2,6 +2,7 @@ import { outlineEntries } from '../deck/derive.js';
 import { headingFormatLocation } from '../deck/headings.js';
 import { deck } from '../deck/model.js';
 import { $, elem, icon } from '../editor/dom.js';
+import { t } from '../editor/language.js';
 import { openOutline } from '../editor/outline.js';
 import { selectSlide } from '../editor/session.js';
 
@@ -45,22 +46,33 @@ function renderOutline({ v, numbered }) {
 function outlinePanel() {
   const panel = elem('section', 'linkedOutline');
   const head = elem('div', 'outlinePanelHead');
-  head.append(elem('h3', '', 'Sections'), elem('span', '', String(outlineEntries.length)));
+  head.append(
+    elem('h3', '', t('Sections', '섹션')),
+    elem('span', '', String(outlineEntries.length)),
+  );
   panel.append(head);
-  const edit = elem('button', 'openOutlineButton', 'Edit outline');
+  const edit = elem('button', 'openOutlineButton', t('Edit outline', '목차 편집'));
   edit.append(icon('chevron'));
   edit.onclick = () => openOutline();
   panel.append(edit);
-  panel.append(elem('p', 'hint', 'Rename or move a section to update this outline.'));
+  panel.append(
+    elem(
+      'p',
+      'hint',
+      t('Rename or move a section to update this outline.', '섹션 이름이나 순서를 바꾸면 목차에 반영됩니다.'),
+    ),
+  );
   const links = elem('div', 'outlineLinks');
   for (const entry of outlineEntries) {
     const button = elem('button', 'sectionLink');
     button.type = 'button';
-    button.setAttribute(
-      'aria-label',
-      'Edit section ' + [entry.num, entry.title].filter(Boolean).join(' '),
+    const name = [entry.num, entry.title].filter(Boolean).join(' ');
+    button.setAttribute('aria-label', t('Edit section ' + name, '섹션 ' + name + ' 편집'));
+    const label = elem(
+      'span',
+      'sectionLinkTitle',
+      entry.title || t('Add a section title', '섹션 제목 추가'),
     );
-    const label = elem('span', 'sectionLinkTitle', entry.title || 'Add a section title');
     if (!entry.title) label.classList.add('missingTitle');
     if (entry.num) button.append(elem('b', 'sectionLinkNumber', entry.num));
     button.append(label, icon('right'));

@@ -76,6 +76,79 @@ test('Pasting a complete outline over the selected starter title replaces both e
   assert.equal(await page.locator('#strip .thumb').count(), 5);
 });
 
+test('Heading source offers every section and identifies repeated subsection names', async (t) => {
+  const { page, temp } = await openEditor(t);
+  await page.click('#outlineToggle');
+  await pasteOutline(page, '1. Background\n1.1 Overview\n2. Methods\n2.1 Overview\n3. Findings');
+  await page.click('#outlineDone');
+  await page.locator('#strip .subHead').first().click();
+  await add(page, 'text');
+  await page.fill('#fields [data-key=h1]', 'My slide');
+  await page.locator('.treeRow:has(.thumb[data-index="4"]) .fold').click();
+  const picker = page.locator('#headingMode');
+  assert.deepEqual(
+    await picker.locator('option').evaluateAll((items) => items.map((item) => item.text)),
+    ['1 Background', '1.1 Overview · Background', '2 Methods', '2.1 Overview · Methods', '3 Findings'],
+  );
+  await picker.selectOption('2/sub:1');
+  assert.equal(await picker.inputValue(), '2/sub:1');
+  assert.ok(await slide(page, 4).isVisible());
+  assert.match(await page.innerText('#preview'), /2\.1\s+Overview[\s\S]*My slide/);
+  await page.click('#undo');
+  assert.equal(await picker.inputValue(), '1/sub:1');
+  await page.click('#redo');
+  assert.equal(await picker.inputValue(), '2/sub:1');
+  await picker.selectOption('3/parent');
+  assert.match(await page.innerText('#preview'), /3\s+Findings[\s\S]*My slide/);
+  await picker.selectOption('1/parent');
+  assert.match(await page.innerText('#preview'), /1\s+Background[\s\S]*My slide/);
+  const file = await download(page, 'saveProject', join(temp, 'headings.ordo'));
+  await picker.selectOption('2/parent');
+  await load(page, file);
+  assert.equal(await picker.inputValue(), '1/parent');
+  assert.equal(await page.inputValue('#fields [data-key=h1]'), 'My slide');
+});
+
+test('Pasting reordered sections keeps a linked slide with the correct Overview', async (t) => {
+  const { page } = await openEditor(t);
+  await page.click('#outlineToggle');
+  await pasteOutline(page, '1. Background\n1.1 Overview\n2. Methods\n2.1 Overview');
+  await page.click('#outlineDone');
+  await page.locator('#strip .subHead').first().click();
+  await add(page, 'equation');
+  await page.selectOption('#headingMode', '2/sub:1');
+  await page.click('#outlineToggle');
+  await page.press('#outlineLine0', 'Control+a');
+  await page.press('#outlineLine0', 'Control+a');
+  await pasteOutline(page, '1. Methods\n1.1 Overview\n2. Background\n2.1 Overview');
+  await page.click('#outlineDone');
+  await slide(page, 3).click();
+  assert.equal(await page.inputValue('#headingMode'), '1/sub:1');
+  assert.match(await page.innerText('#headingMode option:checked'), /Overview · Methods/);
+});
+
+test('Korean starter headings are selected for replacement and follow linked slides', async (t) => {
+  const { page } = await openEditor(t);
+  await page.click('#languageToggle');
+  await page.click('[data-language=ko]');
+  await page.click('#outlineToggle');
+  await settled(page);
+  assert.deepEqual(await headings(page), ['첫 번째 하위 섹션', '두 번째 하위 섹션']);
+  assert.equal(await page.inputValue('#outlineLine0'), '섹션 제목을 입력하세요');
+  await pasteOutline(page, '1. 연구 배경\n1.1 선행 연구\n2. 실험 결과');
+  await page.click('#outlineDone');
+  assert.deepEqual(await headings(page), ['선행 연구']);
+  await page.locator('#strip .subHead').first().click();
+  await add(page, 'text');
+  await page.fill('#fields [data-key=h1]', '사용자 제목');
+  await page.click('#languageToggle');
+  await page.click('[data-language=en]');
+  assert.equal(await page.inputValue('#fields [data-key=h1]'), '사용자 제목');
+  assert.equal(await page.inputValue('#fields [data-key=h2]'), 'Second point');
+  assert.match(await page.innerText('#preview'), /선행 연구/);
+  assert.deepEqual(await headings(page), ['선행 연구']);
+});
+
 test('A renamed subsection and its linked slide survive pasting into just the section title', async (t) => {
   const { page } = await openEditor(t);
   await page.locator('#strip .subHead').first().click();

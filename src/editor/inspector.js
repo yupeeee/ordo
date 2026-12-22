@@ -5,6 +5,7 @@ import { adjustSubsectionMarks, headingSlices, subNumber } from '../deck/heading
 import { activeSlide, deck, isContent, isEquation, isOutline } from '../deck/model.js';
 import { $, dropdown, elem, icon, option, pad, toast } from './dom.js';
 import { resetFormatPanel } from './formatting.js';
+import { language, slidePosition, t } from './language.js';
 import { moveToHeading } from './navigation.js';
 import { openOutline } from './outline.js';
 import { openPicker } from './picker.js';
@@ -14,7 +15,8 @@ import { changed, selectSlide } from './session.js';
 import { treeTarget } from './tree.js';
 import { constrainMath } from '../render/math.js';
 import { appendRich } from '../render/rich-text.js';
-import { catalog } from '../slides/catalog.js';
+import { catalog, layoutName } from '../slides/catalog.js';
+import { forgetExample } from '../slides/examples.js';
 import { adjustMarks } from '../text/ranges.js';
 
 function resetEditor() {
@@ -28,35 +30,35 @@ function resetEditor() {
 }
 function headingSource(s) {
   const { section, selected } = positions.get(s);
-  const { wrap, select } = dropdown('Heading source', 'headingMode');
+  const { wrap, select } = dropdown(t('Heading source', '연결된 제목'), 'headingMode');
   const block = elem('div', 'sourceBlock');
   block.append(wrap);
-  // References are to actual section objects, so duplicate titles and matching
-  // subsection numbers from different sections cannot select the wrong slide.
+  // Keep every section selectable. Include the parent on each subsection so
+  // a long menu still identifies the destination after the parent scrolls away.
   const choices = new Map();
-  if (!selected) option(select, '', 'Choose a heading').disabled = true;
+  const current = selected ? section.number + '/' + selected.key : '';
+  if (!selected) option(select, '', t('Choose a heading', '제목 선택')).disabled = true;
   for (const entry of outlineEntries) {
     const owner = deck.slides[entry.index],
-      group = positions.get(owner).section;
-    const parent = outlineEntries.length > 1 ? elem('optgroup') : select;
-    if (parent !== select) {
-      parent.label = 'Section ' + group.number;
-      select.append(parent);
-    }
+      group = positions.get(owner).section,
+      name = group.title || t('Untitled section', '제목 없는 섹션');
     for (const item of group.items) {
-      const value = group === section ? item.key : group.number + '/' + item.key;
-      const label = item.num + '  ' + (item.title || 'Untitled section');
-      option(parent, value, label).title = label;
+      const value = group.number + '/' + item.key;
+      const parent = item.key === 'parent';
+      const label = item.num + ' ' + (parent ? name : item.title + ' · ' + name);
+      const choice = option(select, value, label);
+      if (parent) choice.className = 'sectionOption';
+      choice.title = label;
       choices.set(value, { section: owner, key: item.key });
     }
   }
-  select.value = selected?.key || '';
+  select.value = current;
   select.title = select.selectedOptions[0]?.textContent || '';
   select.disabled = !choices.size;
   select.onchange = () => {
     const target = choices.get(select.value),
       index = deck.slides.indexOf(s);
-    if (!target || index < 0 || select.value === selected?.key) return;
+    if (!target || index < 0 || select.value === current) return;
     const focused = document.activeElement === select;
     moveToHeading(index, target);
     if (focused) $('headingMode')?.focus({ preventScroll: true });
@@ -66,14 +68,24 @@ function headingSource(s) {
       'p',
       'hint',
       choices.size
-        ? 'Choosing a heading moves this slide under it.'
-        : 'Add a section to the outline to choose a heading.',
+        ? t(
+            'Move this slide to any section or subsection.',
+            '이 슬라이드를 원하는 섹션 또는 하위 섹션으로 이동합니다.',
+          )
+        : t(
+            'Add a section to the outline to choose a heading.',
+            '목차에 섹션을 추가하면 제목을 선택할 수 있습니다.',
+          ),
     );
     hint.id = 'headingHint';
     select.setAttribute('aria-describedby', hint.id);
     block.append(hint);
   }
-  const edit = elem('button', 'editSource', section ? 'Edit section' : 'Edit outline');
+  const edit = elem(
+    'button',
+    'editSource',
+    section ? t('Edit section', '섹션 편집') : t('Edit outline', '목차 편집'),
+  );
   edit.type = 'button';
   edit.onclick = () => {
     if (section) selectSlide(section.index);
@@ -84,10 +96,10 @@ function headingSource(s) {
   return block;
 }
 function equationControls(s) {
-  const { wrap, select } = dropdown('Equation numbers', 'equationMode');
-  option(select, 'auto', 'Automatic');
-  option(select, 'hidden', 'Off for this slide');
-  if (isEquation(s)) option(select, 'custom', 'Custom label');
+  const { wrap, select } = dropdown(t('Equation numbers', '수식 번호'), 'equationMode');
+  option(select, 'auto', t('Automatic', '자동'));
+  option(select, 'hidden', t('Off for this slide', '이 슬라이드에서 숨기기'));
+  if (isEquation(s)) option(select, 'custom', t('Custom label', '직접 입력'));
   select.value = s.eqMode || 'auto';
   select.onchange = () => {
     s.eqMode = select.value;
@@ -105,7 +117,7 @@ function updateEquationUI() {
   const { total, start } = info;
   select.closest('label').hidden = !total && !isEquation(s);
   select.options[0].textContent =
-    'Automatic' +
+    t('Automatic', '자동') +
     (total ? '  ·  (' + start + ')' + (total > 1 ? ' – (' + (start + total - 1) + ')' : '') : '');
   const detail = $('fields').querySelector('[data-key=tag]')?.closest('.fld');
   if (detail) detail.hidden = s.eqMode !== 'custom';
@@ -115,12 +127,13 @@ const readingPictures = new Set();
 
 async function readPic(file) {
   if (!file || !['image/jpeg', 'image/webp', 'image/png', 'image/gif'].includes(file.type))
-    throw Error('Choose a PNG, JPEG, WebP or GIF image.');
-  if (file.size > 20 * 1024 * 1024) throw Error('Please choose an image smaller than 20 MB.');
+    throw Error(t('Choose a PNG, JPEG, WebP or GIF image.', 'PNG, JPEG, WebP 또는 GIF 이미지를 선택하세요.'));
+  if (file.size > 20 * 1024 * 1024)
+    throw Error(t('Please choose an image smaller than 20 MB.', '20MB 미만의 이미지를 선택하세요.'));
   const data = await new Promise((yes, no) => {
     const r = new FileReader();
     r.onload = () => yes(r.result);
-    r.onerror = () => no(Error('The file could not be read.'));
+    r.onerror = () => no(Error(t('The file could not be read.', '파일을 읽을 수 없습니다.')));
     r.readAsDataURL(file);
   });
   const test = new Image();
@@ -128,7 +141,9 @@ async function readPic(file) {
   try {
     await test.decode();
   } catch {
-    throw Error('The image could not be opened. Try another file.');
+    throw Error(
+      t('The image could not be opened. Try another file.', '이미지를 열 수 없습니다. 다른 파일을 선택하세요.'),
+    );
   }
   return { name: file.name, data };
 }
@@ -154,19 +169,27 @@ function mediaField(field, slide) {
     const upload = elem('button', 'fileLaunch');
     upload.append(
       icon('picture'),
-      document.createTextNode(fileData ? 'Replace image' : 'Choose image'),
+      document.createTextNode(
+        fileData ? t('Replace image', '이미지 교체') : t('Choose image', '이미지 선택'),
+      ),
     );
     upload.setAttribute(
       'aria-label',
-      (fileData ? 'Replace ' : 'Choose ') + field.label.toLowerCase(),
+      t(
+        (fileData ? 'Replace ' : 'Choose ') + field.label.toLowerCase(),
+        field.label + (fileData ? ' 교체' : ' 선택'),
+      ),
     );
     upload.onclick = () => file.click();
     strip.append(upload);
     if (fileData) {
       const clear = elem('button', 'tool');
       clear.append(icon('x'));
-      clear.title = 'Remove image';
-      clear.setAttribute('aria-label', 'Remove ' + field.label.toLowerCase());
+      clear.title = t('Remove image', '이미지 삭제');
+      clear.setAttribute(
+        'aria-label',
+        t('Remove ' + field.label.toLowerCase(), field.label + ' 삭제'),
+      );
       clear.onclick = () => {
         slide.fields[field.key] = '';
         replaceButtons();
@@ -196,13 +219,24 @@ function mediaField(field, slide) {
   replaceButtons();
   wrap.append(strip, file);
   if (field.key === 'image')
-    wrap.append(elem('p', 'hint', 'PNG, JPEG, WebP or GIF. Images are saved in the presentation.'));
+    wrap.append(
+      elem(
+        'p',
+        'hint',
+        t(
+          'PNG, JPEG, WebP or GIF. Images are saved in the presentation.',
+          'PNG, JPEG, WebP 또는 GIF를 지원합니다. 이미지는 프레젠테이션에 함께 저장됩니다.',
+        ),
+      ),
+    );
   return wrap;
 }
-function textField(f, s) {
+function textField(field, s) {
+  // Registered fields outlive language changes. Resolve their UI text when drawing the panel.
+  const f = language === 'ko' && field.ko ? { ...field, ...field.ko } : field;
   const label = elem('label', 'fld' + (f.big || f.size > 3 ? ' wide' : ''));
   const caption = elem('div', 'fldTitle', f.label);
-  if (f.optional) caption.append(elem('small', '', 'Optional'));
+  if (f.optional) caption.append(elem('small', '', t('Optional', '선택 사항')));
   const control = elem(f.size === 1 ? 'input' : 'textarea', f.big ? 'big' : '');
   if (f.key === 'email') {
     control.inputMode = 'email';
@@ -218,6 +252,7 @@ function textField(f, s) {
   control.placeholder = f.placeholder || f.label;
   control.maxLength = f.maxlength ?? (f.size === 1 ? 500 : 2200);
   control.addEventListener('input', () => {
+    forgetExample(s, f.key);
     if (f.key === 'subs') adjustSubsectionMarks(s, s.fields.subs, control.value);
     else if (f.key !== 'rows') adjustMarks(s, f.key, s.fields[f.key], control.value);
     s.fields[f.key] = control.value;
@@ -252,33 +287,33 @@ function fillPanel() {
   resetFormatPanel();
 }
 
-function subsectionPanel(panel, t) {
-  const h = targetHeading(t);
+function subsectionPanel(panel, target) {
+  const h = targetHeading(target);
   if (!h) return;
-  const parent = positions.get(t.section).section;
+  const parent = positions.get(target.section).section;
   $('position').textContent =
-    'Section ' + parent.number + (parent.title ? ' · ' + parent.title : '');
-  $('selectedName').textContent = 'Subsection ' + h.num;
+    t('Section ', '섹션 ') + parent.number + (parent.title ? ' · ' + parent.title : '');
+  $('selectedName').textContent = t('Subsection ', '하위 섹션 ') + h.num;
   const holder = elem('label', 'fld wide'),
     input = elem('input');
   input.type = 'text';
   input.autocomplete = 'off';
   input.value = h.title;
-  input.setAttribute('aria-label', 'Subsection title');
+  input.placeholder = t('Subsection title', '하위 섹션 제목');
+  input.setAttribute('aria-label', input.placeholder);
   input.dataset.key = 'subTitle';
-  input.placeholder = 'Subsection title';
-  holder.append(elem('div', 'fldTitle', 'Title'), input);
+  holder.append(elem('div', 'fldTitle', t('Title', '제목')), input);
   input.oninput = () => {
     if (!input.value.trim()) return;
-    const old = t.section.fields.subs;
-    const part = headingSlices(old).filter((row) => row.trimmed)[subNumber(t.key) - 1];
+    const old = target.section.fields.subs;
+    const part = headingSlices(old).filter((row) => row.trimmed)[subNumber(target.key) - 1];
     if (!part) return;
     const value = old.slice(0, part.start) + input.value + old.slice(part.end);
-    adjustMarks(t.section, 'subs', old, value);
-    t.section.fields.subs = value;
+    adjustMarks(target.section, 'subs', old, value);
+    target.section.fields.subs = value;
     for (const slide of deck.slides) {
       const link = slide.headingLinks?.[parent.key];
-      if (link?.key === t.key && positions.get(slide)?.section?.key === parent.key)
+      if (link?.key === target.key && positions.get(slide)?.section?.key === parent.key)
         link.title = input.value.trim();
     }
     buildPositions();
@@ -286,35 +321,35 @@ function subsectionPanel(panel, t) {
     changed();
   };
   input.onblur = () => {
-    input.value = targetHeading(t)?.title || '';
+    input.value = targetHeading(target)?.title || '';
   };
   input.onkeydown = (e) => {
     if (e.key === 'Enter' && !e.isComposing) input.blur();
   };
   const body = elem('div', 'linkedOutline subLinks'),
-    edit = elem('button', 'openOutlineButton', 'Edit outline');
+    edit = elem('button', 'openOutlineButton', t('Edit outline', '목차 편집'));
   edit.append(icon('chevron'));
   edit.onclick = openOutline;
   const head = elem('div', 'outlinePanelHead'),
     links = elem('div', 'outlineLinks');
   const group = deck.slides.filter(
     (s) =>
-      positions.get(s)?.section?.key === t.section.sectionKey &&
-      positions.get(s)?.selected?.key === t.key,
+      positions.get(s)?.section?.key === target.section.sectionKey &&
+      positions.get(s)?.selected?.key === target.key,
   );
-  head.append(elem('h3', '', 'Slides'), elem('span', '', String(group.length)));
+  head.append(elem('h3', '', t('Slides', '슬라이드')), elem('span', '', String(group.length)));
   for (const s of group) {
     const idx = deck.slides.indexOf(s),
       go = elem('button', 'sectionLink');
     go.append(
       elem('b', 'sectionLinkNumber', pad(idx + 1)),
-      elem('span', 'sectionLinkTitle', catalog[s.id].name),
+      elem('span', 'sectionLinkTitle', layoutName(s.id)),
       icon('right'),
     );
     go.onclick = () => selectSlide(deck.slides.indexOf(s));
     links.append(go);
   }
-  const add = elem('button', 'sectionLink subAdd', 'Add slide');
+  const add = elem('button', 'sectionLink subAdd', t('Add slide', '슬라이드 추가'));
   add.prepend(icon('plus'));
   add.onclick = openPicker;
   links.append(add);
@@ -350,13 +385,14 @@ function fillContentPanel() {
   const slide = activeSlide(),
     type = catalog[slide.id],
     panel = $('fields');
+  const view = type.captureView?.(panel, slide);
   panel.replaceChildren();
-  $('position').textContent = 'Slide ' + (deck.active + 1) + ' of ' + outputLength();
-  $('selectedName').textContent = type.name;
+  $('position').textContent = slidePosition(deck.active + 1, outputLength());
+  $('selectedName').textContent = layoutName(slide.id);
   if (treeTarget) subsectionPanel(panel, treeTarget);
   else {
     if (isContent(slide)) panel.append(headingSource(slide));
-    panel.append(type.createEditor(slide));
+    panel.append(type.createEditor(slide, view));
     if (!isOutline(slide)) {
       if (!isEquation(slide)) panel.append(equationControls(slide));
       updateEquationUI();

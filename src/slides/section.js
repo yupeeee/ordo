@@ -1,4 +1,3 @@
-import { defaultSectionTitle } from '../deck/model.js';
 import { headingFormatLocation } from '../deck/headings.js';
 import { ACC, DARK } from '../render/geometry.js';
 import { cleanLines, field, list } from './fields.js';
@@ -10,11 +9,18 @@ function sectionType() {
     category: 'Structure',
     fields: [
       field('num', 'Number', ''),
-      field('title', 'Section title', defaultSectionTitle),
+      field('title', 'Section title', 'Your section title', 1, {
+        ko: { label: '섹션 제목', start: '섹션 제목을 입력하세요' },
+      }),
       {
         ...list('subs', 'Subsections', ''),
         placeholder: 'Add one subsection per line',
         optional: true,
+        ko: {
+          label: '하위 섹션',
+          placeholder: '한 줄에 하위 섹션 하나씩 추가',
+          hint: '한 줄에 한 항목씩 입력하세요.',
+        },
       },
     ],
     getTextFields: () => ['title', 'subs'],

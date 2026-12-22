@@ -1,4 +1,9 @@
+import { t } from '../../editor/language.js';
 import { gridCellKey, parseTableRows } from './model.js';
+
+function gridCellLabel(r, c) {
+  return t(`Row ${r + 1}, column ${c + 1}`, `${r + 1}행 ${c + 1}열`);
+}
 
 // Keep one set of styles per logical cell, whether the user selects in the
 // grid, the expanded editor or a tab/pipe-separated source string.
@@ -40,7 +45,7 @@ function gridFormatSources(
       mapIndex,
       mapPosition,
       quoted,
-      label: 'Row ' + (r + 1) + ', column ' + (c + 1),
+      label: gridCellLabel(r, c),
     });
   }
   if (input.matches('.tableCell'))
@@ -66,4 +71,4 @@ function gridCitationSource(input, s, from = input.selectionStart, to = input.se
   return src ? { ...src, start: src.mapIndex(from), end: src.mapIndex(to) } : null;
 }
 
-export { gridCitationSource, gridFormatSources };
+export { gridCellLabel, gridCitationSource, gridFormatSources };

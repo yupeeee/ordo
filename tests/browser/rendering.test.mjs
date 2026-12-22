@@ -184,3 +184,43 @@ test('Project and HTML round trips preserve every slide and PDF at both aspect r
     assert.deepEqual(await captureDeck(page, temp), snapshots);
   }
 });
+
+test('List and Columns toolbars cover the fields scrolling behind them', async (t) => {
+  const { page } = await openEditor(t);
+  for (const layout of ['text', 'columns']) {
+    await page.setViewportSize({ width: 1440, height: 800 });
+    await add(page, layout);
+    await page.click('#addPoint');
+    await page.click('#addPoint');
+    await page.mouse.move(0, 0);
+    for (const [width, height] of [
+      [1440, 800],
+      [1024, 600],
+      [390, 500],
+    ]) {
+      await page.setViewportSize({ width, height });
+      await settled(page);
+      const heading = page.locator('#fields [data-key=h1]');
+      await heading.focus();
+      await heading.evaluate((input) =>
+        input.scrollIntoView({ block: 'start', container: 'nearest' }),
+      );
+      await settled(page);
+
+      // The inspector scrolls on desktop and the whole page scrolls on phones.
+      const fields = await page.locator('#fields').boundingBox();
+      const bar = await page.locator('.pointBar').boundingBox();
+      const top = Math.max(0, fields.y);
+      assert.ok(Math.abs(bar.y - top) < 1, layout + ' has a gap above the toolbar at ' + width);
+
+      // Hiding the input and its focus ring should change no pixels across the pinned row.
+      const clip = { x: fields.x, y: top, width: fields.width, height: Math.floor(bar.height) };
+      const toolbar = async () =>
+        digest(await page.screenshot({ clip, caret: 'hide', animations: 'disabled' }));
+      const visible = await toolbar();
+      await heading.evaluate((input) => (input.style.opacity = '0'));
+      assert.equal(await toolbar(), visible, layout + ' shows through the toolbar at ' + width);
+      await heading.evaluate((input) => input.style.removeProperty('opacity'));
+    }
+  }
+});
