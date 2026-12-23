@@ -1,4 +1,4 @@
-import { DECK_VERSION, isContent, isDivider, isOutline } from '../deck/model.js';
+import { DECK_VERSION, isContent, isDivider } from '../deck/model.js';
 import { parseRecord, validSlide } from './validation.js';
 
 // The source deck owns its locks, section IDs and history of previous headings.
@@ -21,6 +21,14 @@ function encodeSlides(slides) {
   });
 }
 
+// Content can travel together or follow a section. A title must travel alone.
+function validEntry(slide, index, slides) {
+  if (!validSlide(slide)) return false;
+  if (isContent(slide)) return true;
+  if (isDivider(slide)) return index === 0;
+  return slide.id === 'title' && slides.length === 1;
+}
+
 function decodeSlides(raw) {
   const record = parseRecord(raw);
   const slides = record?.slides;
@@ -29,9 +37,7 @@ function decodeSlides(raw) {
     record.version !== DECK_VERSION ||
     !Array.isArray(slides) ||
     !slides.length ||
-    !slides.every(validSlide) ||
-    isOutline(slides[0]) ||
-    (slides.length > 1 && (!isDivider(slides[0]) || !slides.slice(1).every(isContent)))
+    !slides.every(validEntry)
   )
     throw Error('Invalid slide clipboard data');
   return slides.map(portableSlide);

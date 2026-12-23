@@ -12,14 +12,15 @@
 1. Enter your title and presenter details in **Content**.
 2. Choose **Edit outline** in the **Slides** panel. Press **Enter** for a new heading and **Tab** to make it a subsection. Choose **Done**.
 3. Select a section or subsection, click **Add slide**, and choose a layout.
-4. Drag slides to reorder them. Use **Heading source** to move a slide to another section or subsection.
+4. Drag slides to reorder them or drop them onto a section or subsection. You can also move them with **Heading source**.
 
 ## Edit slides
 
 - Select text to format it. Press **Ctrl+K** (**⌘K** on Mac) to cite a paper.
 - Use `$…$` for inline math and `$$…$$` for display math.
-- Add images up to 20 MB each with **Figure with text** or **Figure grid**.
-- Select a slide thumbnail to copy and paste it within or across projects.
+- Add images or PDFs up to 20 MB each with **Figure with text** or **Figure grid**. For a multi-page PDF, choose a page and click **Insert page**.
+- Click a slide thumbnail, then **Shift-click** for a range or **⌘-click** (**Ctrl-click** on Windows and Linux) to add or remove individual slides. Section dividers stay in place.
+- Drag the selection to move it, or use **Ctrl+C** and **Ctrl+V** (**⌘C** and **⌘V** on Mac) to copy and paste within or across projects.
 
 ## Save and present
 
@@ -27,4 +28,4 @@
 
 - **Save** creates or updates an editable `.ordo` file. Use **Load** to reopen it.
 - Open **Save ▾** to save a copy, export a PDF or standalone HTML, start a new presentation, or quit.
-- Choose **Present** to start the slideshow. Use the arrow keys to navigate and **Esc** to return.
+- Choose **Present** and use the arrow keys to navigate. Press **→** or **Enter** on the last slide to exit, or **Esc** at any time.

@@ -26,6 +26,12 @@ const korean = {
   Load: '불러오기',
   Save: '저장',
   'Unsaved changes': '저장하지 않은 변경 사항',
+  'Import PDF figure': 'PDF 그림 불러오기',
+  'Preparing page…': '페이지 준비 중…',
+  'Previous page': '이전 페이지',
+  'Next page': '다음 페이지',
+  Page: '페이지',
+  'Insert page': '페이지 삽입',
   'Quit ordo': 'ordo 종료',
   'Save before quitting?': '종료하기 전에 저장할까요?',
   'If you quit without saving, your changes will be lost.':

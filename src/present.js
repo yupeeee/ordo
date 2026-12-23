@@ -220,6 +220,8 @@ function initPresentation() {
       if (keys && controls.contains(e.target) && (e.key === 'Enter' || e.key === ' ')) return;
       e.preventDefault();
       if (e.repeat && ['Enter', ' '].includes(e.key)) return;
+      if ((e.key === 'ArrowRight' || e.key === 'Enter') && current === outputLength() - 1)
+        return finish();
       let target = current;
       switch (e.key) {
         case 'ArrowRight':

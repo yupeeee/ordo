@@ -14,6 +14,7 @@ import { fillPanel } from './inspector.js';
 import { slidePosition, t } from './language.js';
 import { closeOutline, isOutlineOpen } from './outline.js';
 import { paintPreview, previewSize } from './preview.js';
+import { setSelection } from './selection.js';
 import { selectSlide } from './session.js';
 import { isReady } from './status.js';
 import { closePop } from './toolbar.js';
@@ -118,6 +119,7 @@ function selectReferences(page) {
   activeReference = Math.min(Math.max(0, page), referencePages.length - 1);
   hideFormatBar();
   closePop();
+  setSelection(null);
   setTreeTarget(null);
   delete deck.selectedSub;
   syncTreeSelection();

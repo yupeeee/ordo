@@ -1,4 +1,4 @@
-import { insertSlide, setSlideHeading } from '../deck/commands.js';
+import { setSlideHeading } from '../deck/commands.js';
 import { endOfSection, positions } from '../deck/derive.js';
 import { activeSlide, deck, fixedOpening, isDivider, isOutline } from '../deck/model.js';
 import { decodeSlides, encodeSlides } from '../files/clipboard.js';
@@ -10,7 +10,8 @@ import { slideInsertion } from './navigation.js';
 import { isOutlineOpen } from './outline.js';
 import { thumbAt } from './preview.js';
 import { activeReference } from './references.js';
-import { selectSlide } from './session.js';
+import { selectedSlides, selection } from './selection.js';
+import { selectSlide, selectSlideGroup } from './session.js';
 import { isReady } from './status.js';
 import { drag, treeTarget } from './tree.js';
 
@@ -38,8 +39,11 @@ function copySlide(event) {
   const slide = activeSlide();
   if (isOutline(slide)) return;
   // As with dragging, a section travels with its child slides.
-  const slides = deck.slides.slice(deck.active, endOfSection(deck.active));
-  const label = positions.get(slide).d.title || layoutName(slide.id);
+  const range = selectedSlides();
+  const slides = range.length ? range : deck.slides.slice(deck.active, endOfSection(deck.active));
+  const label = range.length
+    ? t(`${range.length} slides`, `슬라이드 ${range.length}장`)
+    : positions.get(slide).d.title || layoutName(slide.id);
   const data = event.clipboardData;
   const raw = encodeSlides(slides);
   // Some browsers drop custom types when crossing origins or opening a local
@@ -55,9 +59,11 @@ function copySlide(event) {
     // The standard clipboard formats above still work without custom types.
   }
   toast(
-    slides.length > 1
-      ? t(`Section copied · ${slides.length} slides`, `섹션 복사 완료 · 슬라이드 ${slides.length}장`)
-      : t('Slide copied', '슬라이드를 복사했습니다.'),
+    range.length
+      ? t(`${range.length} slides copied`, `슬라이드 ${range.length}장을 복사했습니다.`)
+      : slides.length > 1
+        ? t(`Section copied · ${slides.length} slides`, `섹션 복사 완료 · 슬라이드 ${slides.length}장`)
+        : t('Slide copied', '슬라이드를 복사했습니다.'),
   );
 }
 
@@ -88,8 +94,8 @@ function insertCopies(slides) {
     return index;
   }
   const { target, index } = slideInsertion();
-  setSlideHeading(first, target);
-  insertSlide(index, first);
+  for (const slide of slides) setSlideHeading(slide, target);
+  deck.slides.splice(index, 0, ...slides);
   return index;
 }
 
@@ -97,6 +103,7 @@ async function pasteSlide(event) {
   if (!slideContext(event)) return;
   const project = deck,
     anchor = activeSlide(),
+    group = selection,
     branch = treeTarget;
   let slides;
   try {
@@ -109,16 +116,27 @@ async function pasteSlide(event) {
     return;
   }
   // A large figure can finish decoding after the user changes projects.
-  if (project !== deck || activeSlide() !== anchor || branch !== treeTarget || !editingSlides())
+  if (
+    project !== deck ||
+    activeSlide() !== anchor ||
+    selection !== group ||
+    branch !== treeTarget ||
+    !editingSlides()
+  )
     return;
   const index = insertCopies(slides);
   if (index === null) return;
-  selectSlide(index, true);
-  thumbAt(index)?.focus({ preventScroll: true });
+  const section = isDivider(slides[0]);
+  const last = section ? index : index + slides.length - 1;
+  if (last > index) selectSlideGroup(last, { anchor: slides[0] }, true);
+  else selectSlide(index, true);
+  thumbAt(last)?.focus({ preventScroll: true });
   toast(
-    isDivider(slides[0])
+    section
       ? t('Section pasted', '섹션을 붙여넣었습니다.')
-      : t('Slide pasted', '슬라이드를 붙여넣었습니다.'),
+      : slides.length > 1
+        ? t(`${slides.length} slides pasted`, `슬라이드 ${slides.length}장을 붙여넣었습니다.`)
+        : t('Slide pasted', '슬라이드를 붙여넣었습니다.'),
     { undo: true },
   );
 }

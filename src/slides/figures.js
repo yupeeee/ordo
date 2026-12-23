@@ -165,8 +165,8 @@ function figureEditor(s) {
     'p',
     'hint',
     t(
-      'Labels and captions are optional. Large images are compressed on this device.',
-      '라벨과 캡션은 선택 사항입니다. 큰 이미지는 이 기기에서 압축됩니다.',
+      'Up to 20\u00a0MB per file. Choose one page per PDF figure. Labels and captions are optional.',
+      '파일당 최대 20MB. PDF는 그림마다 한 페이지를 선택하세요. 라벨과 캡션은 선택 사항입니다.',
     ),
   );
   panel.append(hint);

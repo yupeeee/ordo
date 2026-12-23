@@ -15,6 +15,13 @@
       data-worker="./src/files/heif-worker.js"
       data-decoder="./vendor/libheif/libheif-bundle.js"
     ></script>
+    <script
+      id="ordoPdf"
+      type="text/plain"
+      data-library="./vendor/pdfjs/pdf.min.js"
+      data-worker="./vendor/pdfjs/pdf.worker.min.js"
+      data-resources="./vendor/pdfjs/resources.json"
+    ></script>
     <link rel="manifest" href="./manifest.webmanifest" data-hosted />
     <link rel="icon" href="./assets/icons/favicon-32.png" type="image/png" sizes="32x32" data-hosted />
     <link rel="icon" href="./assets/icons/favicon.svg" type="image/svg+xml" data-hosted />
@@ -559,6 +566,23 @@
         <span id="toastMessage"></span>
         <button type="button" id="toastUndo" hidden>Undo</button>
       </div>
+      <dialog id="pdfPicker" aria-labelledby="pdfTitle">
+        <h2 id="pdfTitle">Import PDF figure</h2>
+        <div id="pdfFile"></div>
+        <div id="pdfPreview">
+          <span id="pdfProgress" role="status">Preparing page…</span>
+        </div>
+        <div id="pdfPages" hidden>
+          <button id="pdfPrevious" class="tool" aria-label="Previous page"><span data-icon="left"></span></button>
+          <label>Page <input id="pdfPage" type="number" min="1" step="1" inputmode="numeric" /></label>
+          <span id="pdfTotal"></span>
+          <button id="pdfNext" class="tool" aria-label="Next page"><span data-icon="right"></span></button>
+        </div>
+        <div class="fileActions">
+          <button id="pdfCancel" class="tab">Cancel</button>
+          <button id="pdfInsert" class="primary" hidden>Insert page</button>
+        </div>
+      </dialog>
       <dialog id="quitDialog" aria-labelledby="quitTitle" aria-describedby="quitNote">
         <h2 id="quitTitle">Save before quitting?</h2>
         <p id="quitNote">If you quit without saving, your changes will be lost.</p>

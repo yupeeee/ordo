@@ -106,6 +106,71 @@ test('A slide copied across tabs uses the destination section and selected subse
   assert.equal(await page.inputValue('#headingMode'), '1/sub:1');
 });
 
+test('Shift-selected slides paste across projects in deck order with one undo per group', async (t) => {
+  const { page } = await openEditor(t);
+  await page.locator('#strip .subHead').first().click();
+  for (const text of ['First', 'Second', 'Third']) {
+    await add(page, 'statement');
+    await page.fill(body, text);
+  }
+  await slide(page, 5).click();
+  await slide(page, 3).click({ modifiers: ['Shift'] });
+  await page.keyboard.press('Control+c');
+
+  const other = await page.context().newPage();
+  await other.goto(page.url());
+  await ready(other);
+  await slide(other, 2).click();
+  await other.fill('#fields [data-key=subs]', 'Background\nResults');
+  await other.locator('#strip .subHead').last().click();
+  await add(other, 'statement');
+  await other.fill(body, 'Already here');
+  await other.locator('#strip .subHead').last().click();
+  await pasteSlide(other, 6);
+  const selection = other.locator('#strip .thumb[aria-pressed=true]');
+  const indices = () =>
+    selection.evaluateAll((buttons) => buttons.map((b) => Number(b.dataset.index)));
+  assert.deepEqual(await indices(), [4, 5, 6]);
+  await pasteSlide(other, 9);
+  assert.deepEqual(await indices(), [7, 8, 9]);
+
+  await other.keyboard.press('Control+z');
+  assert.equal(await other.textContent('#slideCount'), '7');
+  for (const [index, expected] of ['Already here', 'First', 'Second', 'Third'].entries()) {
+    await slide(other, index + 3).click();
+    assert.equal(await other.inputValue(body), expected);
+    assert.equal(await other.inputValue('#headingMode'), '1/sub:2');
+    assert.match(await other.innerText('#preview'), /Results/);
+  }
+  await other.keyboard.press('Control+z');
+  assert.equal(await other.textContent('#slideCount'), '4');
+  assert.equal(await page.textContent('#slideCount'), '6');
+});
+
+test('Command-click copies only the chosen slides across projects in deck order', async (t) => {
+  const { page } = await openEditor(t);
+  for (const text of ['First', 'Skip me', 'Third']) {
+    await add(page, 'statement');
+    await page.fill(body, text);
+  }
+  await slide(page, 5).click();
+  await slide(page, 3).click({ modifiers: ['Meta'] });
+  await page.keyboard.press('Control+c');
+
+  const other = await page.context().newPage();
+  await other.goto(page.url());
+  await ready(other);
+  await other.locator('#strip .subHead').last().click();
+  await pasteSlide(other, 4);
+  assert.equal(await other.textContent('#slideCount'), '5');
+  assert.equal(await other.inputValue(body), 'Third');
+  await slide(other, 3).click();
+  assert.equal(await other.inputValue(body), 'First');
+  assert.equal(await other.inputValue('#headingMode'), '1/sub:2');
+  await other.keyboard.press('Control+z');
+  assert.equal(await other.textContent('#slideCount'), '3');
+});
+
 test('A copied section keeps its children and their subsection links in one undo step', async (t) => {
   const { page } = await openEditor(t);
   await page.locator('#strip .subHead').last().click();

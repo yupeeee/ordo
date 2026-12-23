@@ -11,6 +11,7 @@ import { openOutline } from './outline.js';
 import { openPicker } from './picker.js';
 import { repaint } from './preview.js';
 import { activeReference, showReferencePanel } from './references.js';
+import { selectedSlides } from './selection.js';
 import { changed, selectSlide } from './session.js';
 import { treeTarget } from './tree.js';
 import { readingPictures, updateCloseWarning } from './unsaved.js';
@@ -32,14 +33,19 @@ function resetEditor() {
 }
 function headingSource(s) {
   const { section, selected } = positions.get(s);
+  const range = selectedSlides();
+  const mixed = range.some((slide) => {
+    const info = positions.get(slide);
+    return info.section !== section || info.selected?.key !== selected?.key;
+  });
   const { wrap, select } = dropdown(t('Heading source', '연결된 제목'), 'headingMode');
   const block = elem('div', 'sourceBlock');
   block.append(wrap);
   // Keep every section selectable. Include the parent on each subsection so
   // a long menu still identifies the destination after the parent scrolls away.
   const choices = new Map();
-  const current = selected ? section.number + '/' + selected.key : '';
-  if (!selected) option(select, '', t('Choose a heading', '제목 선택')).disabled = true;
+  const current = selected && !mixed ? section.number + '/' + selected.key : '';
+  if (!current) option(select, '', t('Choose a heading', '제목 선택')).disabled = true;
   for (const entry of outlineEntries) {
     const owner = deck.slides[entry.index],
       group = positions.get(owner).section,
@@ -65,19 +71,24 @@ function headingSource(s) {
     moveToHeading(index, target);
     if (focused) $('headingMode')?.focus({ preventScroll: true });
   };
-  if (choices.size > 1 || !selected) {
+  if (choices.size > 1 || !selected || range.length) {
     const hint = elem(
       'p',
       'hint',
-      choices.size
+      range.length
         ? t(
-            'Move this slide to any section or subsection.',
-            '이 슬라이드를 원하는 섹션 또는 하위 섹션으로 이동합니다.',
+            `Move all ${range.length} selected slides to a section or subsection.`,
+            `선택한 슬라이드 ${range.length}장을 섹션 또는 하위 섹션으로 이동합니다.`,
           )
-        : t(
-            'Add a section to the outline to choose a heading.',
-            '목차에 섹션을 추가하면 제목을 선택할 수 있습니다.',
-          ),
+        : choices.size
+          ? t(
+              'Move this slide to any section or subsection.',
+              '이 슬라이드를 원하는 섹션 또는 하위 섹션으로 이동합니다.',
+            )
+          : t(
+              'Add a section to the outline to choose a heading.',
+              '목차에 섹션을 추가하면 제목을 선택할 수 있습니다.',
+            ),
     );
     hint.id = 'headingHint';
     select.setAttribute('aria-describedby', hint.id);
@@ -162,19 +173,11 @@ function mediaField(field, slide) {
       strip.append(upload);
       return;
     }
-    upload.append(
-      icon('picture'),
-      document.createTextNode(
-        fileData ? t('Replace image', '이미지 교체') : t('Choose image', '이미지 선택'),
-      ),
-    );
-    upload.setAttribute(
-      'aria-label',
-      t(
-        (fileData ? 'Replace ' : 'Choose ') + field.label.toLowerCase(),
-        field.label + (fileData ? ' 교체' : ' 선택'),
-      ),
-    );
+    const action = fileData
+      ? t('Replace figure', '그림 교체')
+      : t('Choose image or PDF', '이미지 또는 PDF 선택');
+    upload.append(icon('picture'), document.createTextNode(action));
+    upload.setAttribute('aria-label', action + ' · ' + field.label);
     upload.onclick = () => file.click();
     strip.append(upload);
     if (fileData) {
@@ -206,7 +209,7 @@ function mediaField(field, slide) {
     updateCloseWarning();
     try {
       const data = await work;
-      if (!deck.slides.includes(slide)) return;
+      if (!data || !deck.slides.includes(slide)) return;
       slide.fields[field.key] = data;
       repaint(true);
       changed(true);
@@ -227,8 +230,8 @@ function mediaField(field, slide) {
         'p',
         'hint',
         t(
-          'PNG, JPEG, WebP, GIF, HEIC or HEIF up to 20\u00a0MB. Large images are compressed on this device.',
-          'PNG, JPEG, WebP, GIF, HEIC, HEIF · 최대 20MB. 큰 이미지는 이 기기에서 압축됩니다.',
+          'PNG, JPEG, WebP, GIF, HEIC, HEIF or PDF up to 20\u00a0MB. Choose one page per PDF figure.',
+          'PNG, JPEG, WebP, GIF, HEIC, HEIF, PDF · 최대 20MB. PDF는 그림마다 한 페이지를 선택하세요.',
         ),
       ),
     );

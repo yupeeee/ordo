@@ -324,6 +324,7 @@ function initFiles() {
       fileTask ||
       event.repeat ||
       $('quitDialog').open ||
+      $('pdfPicker').open ||
       $('templates').open ||
       $('mathGuide').open ||
       $('gridDialog')?.open ||

@@ -18,15 +18,16 @@ function progress(label, value) {
   percent.textContent = amount + '%';
 }
 
-// Count startup modules and styles once. The image worker is cached for
-// offline use but only runs when importing a HEIF photo.
-const { worker, decoder } = document.getElementById('ordoHeif').dataset;
+// HEIF and PDF tools are cached for offline use and loaded only on import.
 const pending = new Set(
   self.ordoFiles
     .filter((path) => /\.(js|css)$/.test(path))
     .map((path) => new URL(path, document.baseURI).href),
 );
-for (const path of [worker, decoder]) pending.delete(new URL(path, document.baseURI).href);
+for (const id of ['ordoHeif', 'ordoPdf']) {
+  for (const path of Object.values(document.getElementById(id).dataset))
+    pending.delete(new URL(path, document.baseURI).href);
+}
 const total = pending.size;
 function countFiles(entries) {
   for (const entry of entries) pending.delete(entry.name);

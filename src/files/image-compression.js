@@ -1,8 +1,12 @@
 // In a 3840 × 2160 presentation the widest figure spans 872 of 960 slide
 // units. The tallest spans 536 of 720 on a 4:3 slide. Allow either layout
 // because the user can change the aspect ratio or grid after importing.
+function presentationScale(width, height) {
+  return Math.min(3488 / width, 1608 / height);
+}
+
 function presentationSize(width, height) {
-  const scale = Math.min(1, 3488 / width, 1608 / height);
+  const scale = Math.min(1, presentationScale(width, height));
   return {
     width: Math.max(1, Math.round(width * scale)),
     height: Math.max(1, Math.round(height * scale)),
@@ -154,4 +158,4 @@ async function encodeFigure(source, limit = Infinity) {
   }
 }
 
-export { encodeFigure, isStillImage, looksLikePhoto, presentationSize, similarPixels };
+export { encodeFigure, isStillImage, looksLikePhoto, presentationScale, presentationSize, similarPixels };

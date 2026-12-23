@@ -1,7 +1,7 @@
 import { moveBlock, slideTarget } from '../deck/commands.js';
 import { endOfSection, parentFor, positions } from '../deck/derive.js';
 import { subNumber } from '../deck/headings.js';
-import { activeSlide, deck, fixedOpening, isDivider, isOutline } from '../deck/model.js';
+import { activeSlide, deck, fixedOpening, isContent, isDivider, isOutline } from '../deck/model.js';
 import { $, elem, icon, pad, toast } from './dom.js';
 import { t as translate } from './language.js';
 import { moveSlide, transferSlide } from './navigation.js';
@@ -14,7 +14,8 @@ import {
   selectReferences,
   syncReferenceView,
 } from './references.js';
-import { selectSlide } from './session.js';
+import { extendSelection, selectedSlides } from './selection.js';
+import { selectSlide, selectSlideGroup } from './session.js';
 import { layoutName } from '../slides/catalog.js';
 import { cleanLines } from '../slides/fields.js';
 
@@ -56,10 +57,19 @@ function selectedNode() {
   return selectedBranch()?.button || thumbAt(deck.active);
 }
 function syncTreeSelection() {
-  const current = selectedNode();
+  const current = selectedNode(),
+    range = new Set(selectedSlides());
   for (const b of slideStrip.querySelectorAll('.thumb,.subHead')) {
     b.setAttribute('aria-current', String(b === current));
+    const slide = deck.slides[b.dataset.index];
+    if (slide && isContent(slide)) b.setAttribute('aria-pressed', String(range.has(slide)));
   }
+}
+function selectMultiple(index, toggle = false) {
+  window.getSelection()?.removeAllRanges();
+  const next = extendSelection(index, toggle);
+  selectSlideGroup(next.index, next.group);
+  thumbAt(next.index)?.focus({ preventScroll: true });
 }
 function selectBranch(b) {
   if (!b || !deck.slides.includes(b.section)) return;
@@ -282,6 +292,13 @@ function updateTreeLabel(button, slide, i) {
       isDivider(slide) && endOfSection(i) > i + 1
         ? translate(' · Drag with slides', ' · 슬라이드와 함께 드래그')
         : translate(' · Drag to move', ' · 드래그하여 이동');
+    if (isContent(slide)) {
+      const key = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘' : 'Ctrl';
+      button.title += translate(
+        ` · Shift-click for a range · ${key}-click to add or remove a slide`,
+        ` · Shift+클릭으로 범위 선택 · ${key}+클릭으로 슬라이드 선택 또는 해제`,
+      );
+    }
     button.title += slide.required
       ? translate(' · Protected slide', ' · 보호된 슬라이드')
       : translate(' · Delete or Backspace to remove', ' · Delete 또는 Backspace로 삭제');
@@ -338,6 +355,7 @@ function drawStrip() {
     button.setAttribute('aria-current', String(i === deck.active));
     const shortcuts = ['Control+V', 'Meta+V'];
     if (!isOutline(s)) shortcuts.push('Control+C', 'Meta+C');
+    if (isContent(s)) shortcuts.push('Shift+ArrowUp', 'Shift+ArrowDown');
     if (!s.required) shortcuts.push('Delete', 'Backspace');
     button.setAttribute('aria-keyshortcuts', shortcuts.join(' '));
     button.setAttribute(
@@ -356,10 +374,14 @@ function drawStrip() {
       button.append(badge);
       button.classList.add('protectedSlide');
     }
-    button.onclick = () => {
+    button.onclick = (event) => {
       if (performance.now() < suppressTreeClick) return;
       if (isOutlineOpen() && !isDivider(s) && !isOutline(s)) closeOutline();
-      selectSlide(deck.slides.indexOf(s));
+      const index = deck.slides.indexOf(s);
+      const toggle = event.metaKey || event.ctrlKey;
+      if ((event.shiftKey || toggle) && activeReference < 0 && isContent(activeSlide()) && isContent(s))
+        selectMultiple(index, toggle);
+      else selectSlide(index);
       if (smallScreen.matches) setTrayMobile(false);
     };
     slideStrip.append(row);
@@ -382,11 +404,13 @@ function beginDrag() {
     slideStrip.setPointerCapture(t.id);
   } catch {}
   document.body.classList.add('movingItem');
-  for (let k = t.start; k < t.end; k++) thumbAt(k).parentElement.classList.add('dragSource');
+  const moving = new Set(t.slides);
+  for (const button of slideStrip.querySelectorAll('.treeRow .thumb'))
+    if (moving.has(deck.slides[button.dataset.index])) button.parentElement.classList.add('dragSource');
   const ghost = elem('div', 'dragGhost');
   ghost.append(icon('grip'), elem('span', '', t.btn.querySelector('.thumbLabel').textContent));
-  if (t.end > t.start + 1) {
-    const count = t.end - t.start;
+  if (t.slides.length > 1) {
+    const count = t.slides.length;
     ghost.append(elem('small', '', translate(`${count} slides`, `슬라이드 ${count}장`)));
   }
   document.body.append(ghost);
@@ -419,7 +443,7 @@ function positionDrag() {
       (n) => n.branch || Number(n.dataset.index) >= fixedOpening.length,
     );
     let voted = candidates.find((n) => t.y < n.getBoundingClientRect().bottom) || candidates.at(-1);
-    if (!voted) {
+    if (!voted || voted.classList.contains('dragSource')) {
       guide.hidden = true;
       t.slot = null;
       return;
@@ -497,17 +521,15 @@ function endDrag(commit) {
   if (slideStrip.hasPointerCapture(t.id)) slideStrip.releasePointerCapture(t.id);
   if (!commit || t.slot === null || t.slot < fixedOpening.length || t.start < fixedOpening.length)
     return;
-  if (t.target) {
-    const origin = slideTarget(deck.slides[t.start]);
-    if (
-      origin?.section === t.target.section &&
-      origin?.key === t.target.key &&
-      t.slot >= t.start &&
-      t.slot <= t.end
-    )
-      return;
-    transferSlide(t.start, t.slot, t.target);
-    toast(translate('Slide moved', '슬라이드를 이동했습니다.'));
+  if (!isDivider(deck.slides[t.start])) {
+    if (!transferSlide(t.start, t.slot, t.target)) return;
+    const count = t.slides.length;
+    thumbAt(deck.active)?.focus({ preventScroll: true });
+    toast(
+      count > 1
+        ? translate(`${count} slides moved`, `슬라이드 ${count}장을 이동했습니다.`)
+        : translate('Slide moved', '슬라이드를 이동했습니다.'),
+    );
     return;
   }
   if (t.slot >= t.start && t.slot <= t.end) return;
@@ -564,7 +586,7 @@ function initTree() {
   });
   slideStrip.addEventListener('keydown', (e) => {
     const btn = e.target.closest('.thumb,.subHead');
-    if (!btn) return;
+    if (!btn || drag?.active) return;
     const row = btn.parentElement,
       sub = row.branch,
       ix = sub ? Number(row.dataset.parent) : Number(btn.dataset.index);
@@ -577,6 +599,11 @@ function initTree() {
     let next;
     if (btn.matches('.referenceThumb') && (e.altKey || ['ArrowLeft', 'ArrowRight'].includes(e.key)))
       return;
+    if (e.key === 'Escape' && selectedSlides().length) {
+      e.preventDefault();
+      selectSlide(deck.active);
+      return;
+    }
     if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
       const fold = row.querySelector('.fold');
       if (fold && (e.key === 'ArrowRight') === collapsedSections.has(deck.slides[ix]))
@@ -591,9 +618,20 @@ function initTree() {
       if (e.altKey) {
         e.preventDefault();
         if (sub || ix < fixedOpening.length) return;
-        selectSlide(ix);
+        if (!selectedSlides().includes(deck.slides[ix])) selectSlide(ix);
         moveSlide(direction);
         thumbAt(deck.active)?.focus({ preventScroll: true });
+        return;
+      }
+      if (e.shiftKey && !sub && ix === deck.active && isContent(activeSlide())) {
+        e.preventDefault();
+        for (let i = pos + direction; nodes[i]; i += direction) {
+          const index = Number(nodes[i].dataset.index);
+          if (deck.slides[index] && isContent(deck.slides[index])) {
+            selectMultiple(index);
+            break;
+          }
+        }
         return;
       }
       next = nodes[pos + direction];
@@ -622,11 +660,13 @@ function initTree() {
     suppressTreeClick = 0;
     const start = Number(btn.dataset.index);
     if (start < fixedOpening.length) return;
-    const end = endOfSection(start);
+    const end = endOfSection(start),
+      range = selectedSlides();
     drag = {
       id: e.pointerId,
       start,
       end,
+      slides: range.includes(deck.slides[start]) ? range : deck.slides.slice(start, end),
       btn,
       x: e.clientX,
       y: e.clientY,

@@ -93,6 +93,10 @@ test('The app manifest, offline inventory and all paper packs agree on relative 
   const expected = new Set([
     'index.html',
     'manifest.webmanifest',
+    ...Array.from(
+      html.matchAll(/data-(?:library|decoder|resources|worker)="\.\/([^"]+)"/g),
+      (match) => match[1],
+    ),
     ...manifest.icons.map(({ src }) => src.replace(/^\.\//, '')),
     ...Object.values(packs).map(([name]) => 'assets/papers/' + name),
   ]);

@@ -22,6 +22,7 @@ import {
   refreshPendingThumbs,
 } from './preview.js';
 import { restoreSourcePanel, scheduleReferences, syncReferenceView } from './references.js';
+import { setSelection } from './selection.js';
 import { closePop } from './toolbar.js';
 import {
   drawStrip,
@@ -41,9 +42,10 @@ function changed(immediate = false, edit = true) {
   trackHistory(immediate, edit);
 }
 
-function selectSlide(n, all = false, init = false, target = null) {
+function selectSlide(n, all = false, init = false, target = null, group = null) {
   if (n < 0 || n >= deck.slides.length) return;
   restoreSourcePanel();
+  setSelection(group);
   setTreeTarget(target);
   deck.active = n;
   closePop();
@@ -69,6 +71,10 @@ function selectSlide(n, all = false, init = false, target = null) {
     else highlightOutlineSlide();
   }
   if (!init) changed(true, all);
+}
+
+function selectSlideGroup(index, group, edit = false) {
+  selectSlide(index, edit, false, null, group);
 }
 
 function rememberFocus() {
@@ -124,4 +130,4 @@ function restoreFocus(f) {
   if (a.closest('#fields')) a.scrollIntoView({ block: 'nearest', inline: 'nearest' });
 }
 
-export { changed, rememberFocus, restoreFocus, selectSlide };
+export { changed, rememberFocus, restoreFocus, selectSlide, selectSlideGroup };

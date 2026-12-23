@@ -107,6 +107,7 @@ function replayEdit(redo = false) {
     !isReady ||
     $('citeDialog').open ||
     $('quitDialog').open ||
+    $('pdfPicker').open ||
     $('fileStatus').open ||
     $('templates').open ||
     $('mathGuide').open ||
@@ -156,6 +157,7 @@ function initHistory() {
       e.isComposing ||
       e.keyCode === 229 ||
       $('quitDialog').open ||
+      $('pdfPicker').open ||
       !isReady ||
       $('fileStatus').open ||
       $('templates').open ||

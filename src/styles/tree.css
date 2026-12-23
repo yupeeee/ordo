@@ -54,6 +54,19 @@
 #strip {
   --stem: 16px;
 }
+#strip .thumb[aria-pressed='true'] {
+  background: var(--tint);
+}
+#strip .thumb[aria-pressed='true'] :is(.slot b, .thumbLabel, .handle) {
+  color: var(--action);
+  font-weight: 650;
+}
+#strip .thumb[aria-pressed='true']:not([aria-current='true']) .frame {
+  outline: 1px solid var(--action);
+}
+#strip .thumb[aria-pressed='true'][aria-current='true'] {
+  box-shadow: inset 0 0 0 1.5px var(--action);
+}
 #strip .treeRow.nested {
   --inner: calc(2 * var(--indent));
   margin-left: var(--inner);

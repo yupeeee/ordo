@@ -1,7 +1,7 @@
 import {
   insertionIndex,
   moveBlock,
-  relocateSlide,
+  relocateSlides,
   slideTarget,
   targetHeading,
 } from '../deck/commands.js';
@@ -9,11 +9,15 @@ import { endOfSection, positions } from '../deck/derive.js';
 import { subNumber } from '../deck/headings.js';
 import { activeSlide, deck, fixedOpening, isContent, isDivider } from '../deck/model.js';
 import { thumbAt } from './preview.js';
-import { selectSlide } from './session.js';
+import { selectedSlides, selection } from './selection.js';
+import { selectSlide, selectSlideGroup } from './session.js';
 import { branches, treeTarget } from './tree.js';
 
 // New and pasted content slides use the same heading and insertion point.
 function slideInsertion(planned = null) {
+  const last = selectedSlides().at(-1);
+  if (last && !planned && !treeTarget)
+    return { target: slideTarget(last), index: deck.slides.indexOf(last) + 1 };
   let target = planned || treeTarget || slideTarget(activeSlide());
   if (!target && deck.active < fixedOpening.length) {
     const first = deck.slides.find(isDivider);
@@ -41,7 +45,9 @@ function moveSlide(delta) {
     selectSlide(index, true);
     return;
   }
-  moveContentStep(deck.active, delta);
+  // Use the outer edge in the direction of travel for Alt+Arrow moves.
+  const edge = selectedSlides().at(delta < 0 ? 0 : -1);
+  moveContentStep(edge ? deck.slides.indexOf(edge) : deck.active, delta);
 }
 
 function targetEnd(target) {
@@ -61,8 +67,15 @@ function targetEnd(target) {
   return end;
 }
 function transferSlide(from, dest, target) {
-  const index = relocateSlide(from, dest, target);
-  if (index !== null) selectSlide(index, true);
+  const range = selectedSlides(),
+    slide = deck.slides[from],
+    moving = range.includes(slide) ? range : [slide],
+    activeOffset = moving.indexOf(activeSlide());
+  const index = relocateSlides(moving, dest, target);
+  if (index === null) return false;
+  if (moving.length === 1) selectSlide(index, true);
+  else selectSlideGroup(index + activeOffset, selection, true);
+  return true;
 }
 function moveToHeading(from, target) {
   transferSlide(from, targetEnd(target), target);
@@ -81,6 +94,7 @@ function moveContentStep(from, direction) {
   } else {
     const i = Number(other.dataset.index),
       next = deck.slides[i];
+    if (!next) return; // Generated references follow the last authored slide.
     if (isDivider(next)) {
       if (prev) {
         const before = other.previousElementSibling;

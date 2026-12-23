@@ -28,6 +28,28 @@ test('Every content layout round-trips as an independent slide with its editable
   assert.equal(table.refs.cell_0_0[0].title, 'A study');
 });
 
+test('Content ranges preserve order and strip source heading links from every slide', () => {
+  const slides = ['statement', 'text', 'statement'].map(createSlide);
+  slides[0].fields.body = 'First';
+  slides[2].fields.body = 'Last';
+  for (const slide of slides) {
+    slide.headingMode = 'sub:1';
+    slide.lastHeading = 'Source heading';
+    slide.headingLinks = { source: { key: 'sub:1', title: slide.lastHeading } };
+  }
+  const raw = encodeSlides(slides);
+  assert.doesNotMatch(raw, /headingLinks|lastHeading|Source heading/);
+  const copies = decodeSlides(raw);
+  assert.deepEqual(copies.map((s) => s.id), ['statement', 'text', 'statement']);
+  assert.deepEqual(
+    copies.map((s) => s.fields),
+    slides.map((s) => s.fields),
+  );
+  assert.ok(validDraft(project(...copies).deck));
+  copies[2].fields.body = 'Changed';
+  assert.equal(slides[2].fields.body, 'Last');
+});
+
 test('Section copies carry subsection choices without source locks, keys or previous headings', () => {
   const section = project().deck.slides[2];
   section.sectionKey = 'source-key';
@@ -49,7 +71,12 @@ test('Clipboard validation rejects unsupported, malformed and mixed slide record
     [],
     [null],
     [createSlide('outline')],
-    [slide, slide],
+    [slide, createSlide('section')],
+    [slide, createSlide('outline')],
+    [slide, createSlide('title')],
+    [createSlide('title'), slide],
+    [createSlide('section'), slide, createSlide('section')],
+    [slide, { ...slide, pointCount: 0 }],
     [createSlide('section'), createSlide('title')],
     [{ ...slide, id: 'unknown' }],
     [{ ...slide, pointCount: 0 }],

@@ -96,6 +96,27 @@ async function inlineImageWorker(head, signal) {
   script.textContent = code.join('\n');
 }
 
+// Keep the PDF tools inert until import. Compress the modules and their
+// resources together so the editable HTML stays small and works on file://.
+async function inlinePdfTools(head, signal) {
+  const script = head.querySelector('#ordoPdf');
+  const { library, worker, resources } = script.dataset;
+  const [main, parser, data] = await Promise.all(
+    [library, worker, resources].map(async (path) => {
+      const response = await request(new URL(path, document.baseURI), signal);
+      return path === resources ? response.json() : dataUrl(await response.blob());
+    }),
+  );
+  const bundle = new Blob([JSON.stringify({ library: main, worker: parser, resources: data })]);
+  const compress = typeof CompressionStream === 'function' && typeof DecompressionStream === 'function';
+  const bytes = compress
+    ? await new Response(bundle.stream().pipeThrough(new CompressionStream('gzip'))).blob()
+    : bundle;
+  for (const key of Object.keys(script.dataset)) delete script.dataset[key];
+  if (compress) script.dataset.gzip = 'true';
+  script.textContent = (await dataUrl(bytes)).split(',')[1];
+}
+
 export async function portableAssets(head, template, signal) {
   const links = [...head.querySelectorAll('link[rel="stylesheet"]')];
   const [styles, math, map, ui] = await Promise.all([
@@ -104,6 +125,7 @@ export async function portableAssets(head, template, signal) {
     editorModules(signal),
     inlineBrand(template, signal),
     inlineImageWorker(head, signal),
+    inlinePdfTools(head, signal),
   ]);
   const css = styles.join('\n');
   if (/<\/style/i.test(css) || /<\/script/i.test(math)) throw Error('Invalid embedded resource');

@@ -197,12 +197,39 @@ function readOutline() {
   return { rows, before, members };
 }
 
-function relocateSlide(from, dest, target) {
-  const slide = deck.slides[from];
-  if (!isContent(slide) || !target || !targetHeading(target)) return null;
-  setSlideHeading(slide, target);
-  if (dest > from) dest--;
-  moveBlock(from, from + 1, dest);
+// The drop slot is measured before removing the selection. Across sections
+// the selected slides may have dividers between them that must stay behind.
+function relocateSlides(slides, slot, target) {
+  if (!slides.length || !targetHeading(target)) return null;
+  const parent = deck.slides.indexOf(target.section);
+  if (!Number.isInteger(slot) || parent < 0 || slot <= parent || slot > endOfSection(parent))
+    return null;
+  const picked = new Set(slides),
+    moving = [],
+    remaining = [];
+  let dest = slot;
+  for (const [i, slide] of deck.slides.entries()) {
+    if (!picked.has(slide)) {
+      remaining.push(slide);
+      continue;
+    }
+    if (!isContent(slide)) return null;
+    moving.push(slide);
+    if (i < slot) dest--;
+  }
+  if (moving.length !== slides.length) return null;
+  const unchanged = moving.every((slide, i) => {
+    const current = slideTarget(slide);
+    return (
+      deck.slides[dest + i] === slide &&
+      current?.section === target.section &&
+      current.key === target.key
+    );
+  });
+  if (unchanged) return null;
+  for (const slide of moving) setSlideHeading(slide, target);
+  remaining.splice(dest, 0, ...moving);
+  deck.slides = remaining;
   return dest;
 }
 
@@ -214,7 +241,7 @@ export {
   moveBlock,
   readOutline,
   relinkSubsections,
-  relocateSlide,
+  relocateSlides,
   setSlideHeading,
   slideTarget,
   targetHeading,

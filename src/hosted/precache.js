@@ -33,6 +33,7 @@ self.ordoFiles = [
   "src/editor/picker.js",
   "src/editor/preview.js",
   "src/editor/references.js",
+  "src/editor/selection.js",
   "src/editor/session.js",
   "src/editor/shell-language.js",
   "src/editor/status.js",
@@ -48,6 +49,7 @@ self.ordoFiles = [
   "src/files/heif-worker.js",
   "src/files/image-compression.js",
   "src/files/images.js",
+  "src/files/pdf-figure.js",
   "src/files/project.js",
   "src/files/tokens.js",
   "src/files/validation.js",
@@ -159,5 +161,8 @@ self.ordoFiles = [
   "vendor/katex/fonts/KaTeX_Typewriter-Regular.woff",
   "vendor/katex/katex.min.css",
   "vendor/katex/katex.min.js",
-  "vendor/libheif/libheif-bundle.js"
+  "vendor/libheif/libheif-bundle.js",
+  "vendor/pdfjs/pdf.min.js",
+  "vendor/pdfjs/pdf.worker.min.js",
+  "vendor/pdfjs/resources.json"
 ];

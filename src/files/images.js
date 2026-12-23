@@ -1,9 +1,10 @@
 import { t } from '../editor/language.js';
 import { encodeFigure, isStillImage } from './image-compression.js';
+import { readPdfFigure } from './pdf-figure.js';
 
 const storedTypes = ['image/png', 'image/jpeg', 'image/webp', 'image/gif'];
 const heifTypes = ['image/heic', 'image/heif', 'image/heic-sequence', 'image/heif-sequence'];
-const acceptedImages = [...storedTypes, ...heifTypes, '.heic', '.heif'].join(',');
+const acceptedImages = [...storedTypes, ...heifTypes, '.heic', '.heif', 'application/pdf', '.pdf'].join(',');
 
 // A file picker can return a generic or empty MIME type for a phone photo.
 function isHeif(file) {
@@ -99,15 +100,22 @@ function optimizedPicture(name, encoded) {
 
 async function readPicture(file) {
   const convert = isHeif(file);
-  if (!convert && !storedTypes.includes(file.type))
+  const pdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
+  if (!pdf && !convert && !storedTypes.includes(file.type))
     throw Error(
       t(
-        'Choose a PNG, JPEG, WebP, GIF, HEIC or HEIF image.',
-        'PNG, JPEG, WebP, GIF, HEIC 또는 HEIF 이미지를 선택하세요.',
+        'Choose a PNG, JPEG, WebP, GIF, HEIC, HEIF or PDF file.',
+        'PNG, JPEG, WebP, GIF, HEIC, HEIF 또는 PDF 파일을 선택하세요.',
       ),
     );
   if (file.size > 20 * 1024 * 1024)
-    throw Error(t('Choose an image up to 20 MB.', '20MB 이하의 이미지를 선택하세요.'));
+    throw Error(t('Choose a file up to 20 MB.', '20MB 이하의 파일을 선택하세요.'));
+  if (pdf) {
+    const figure = await readPdfFigure(file);
+    if (!figure) return null;
+    const { name, blob } = figure;
+    return optimizedPicture(name, { type: blob.type, data: await dataUrl(blob) });
+  }
   if (convert) {
     try {
       const blob = await convertHeif(file);

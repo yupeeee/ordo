@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createSlide } from '../../src/slides/catalog.js';
 import { replaceDeck } from '../../src/deck/model.js';
-import { insertSlide, deleteSlide, moveBlock } from '../../src/deck/commands.js';
-import { derivePositions, resolveHeadings } from '../../src/deck/derive.js';
+import { insertSlide, deleteSlide, moveBlock, relocateSlides } from '../../src/deck/commands.js';
+import { buildPositions, derivePositions, positions, resolveHeadings } from '../../src/deck/derive.js';
 import { collectPapers, referenceGroups } from '../../src/citations/references.js';
 import { project, reference } from './support.mjs';
 
@@ -34,6 +34,49 @@ test('Moving a section keeps its children and updates the outline and subsection
   assert.equal(deleteSlide(4), false);
   assert.equal(deleteSlide(5), true);
   assert.equal(slides.at(-1), opening);
+});
+
+test('Moving slides from both sides of a divider preserves deck order and updates every heading', () => {
+  const first = createSlide('text'),
+    divider = createSlide('section'),
+    second = createSlide('equation'),
+    other = createSlide('statement');
+  divider.fields.subs = 'Methods\nResults';
+  const { deck } = project(first, divider, second, other);
+  replaceDeck(deck);
+  buildPositions();
+  const target = { section: divider, key: 'sub:2' };
+  assert.equal(relocateSlides([second, first], deck.slides.length, target), 5);
+  buildPositions();
+  assert.deepEqual(deck.slides.slice(3), [divider, other, first, second]);
+  for (const slide of [first, second]) {
+    assert.equal(positions.get(slide).d.num, '2.2');
+    assert.equal(positions.get(slide).d.title, 'Results');
+  }
+  assert.equal(relocateSlides([first, second], 3, { section: deck.slides[2], key: 'parent' }), 3);
+  buildPositions();
+  assert.deepEqual(deck.slides.slice(3), [first, second, divider, other]);
+  for (const slide of [first, second]) assert.equal(positions.get(slide).d.num, '1');
+});
+
+test('A group move rejects invalid or unchanged drops without changing any slide', () => {
+  const { deck } = project(createSlide('text'), createSlide('equation'));
+  replaceDeck(deck);
+  buildPositions();
+  const [title, , section, first, second] = deck.slides;
+  const target = { section, key: 'parent' };
+  const original = structuredClone(deck);
+  for (const slides of [[first, title], [first, section], [first, first]]) {
+    assert.equal(relocateSlides(slides, 5, target), null);
+  }
+  assert.equal(relocateSlides([first, second], 2, target), null);
+  assert.equal(relocateSlides([first, second], 5, { section, key: 'sub:9' }), null);
+  assert.equal(relocateSlides([first, second], 4, target), null);
+  assert.deepEqual(deck, original);
+  // An unchanged position can still be an intentional heading change.
+  assert.equal(relocateSlides([first, second], 5, { section, key: 'sub:1' }), 3);
+  assert.equal(first.headingMode, 'sub:1');
+  assert.equal(second.headingMode, 'sub:1');
 });
 
 test('Numbering skips hidden and unnumbered equations while counting display math in visible fields', () => {
