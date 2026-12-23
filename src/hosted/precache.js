@@ -45,6 +45,7 @@ self.ordoFiles = [
   "src/files/clipboard.js",
   "src/files/handles.js",
   "src/files/heif-worker.js",
+  "src/files/image-compression.js",
   "src/files/images.js",
   "src/files/project.js",
   "src/files/tokens.js",

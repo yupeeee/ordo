@@ -558,7 +558,10 @@
         <h2 id="fileTitle">Preparing file</h2>
         <p id="fileNote" role="status"></p>
         <progress id="fileProgress"></progress>
-        <button id="fileCancel" class="tab">Cancel</button>
+        <div class="fileActions">
+          <button id="fileCancel" class="tab">Cancel</button>
+          <button id="confirmCompression" class="primary" hidden>Save compressed</button>
+        </div>
       </dialog>
       <div id="presentation" tabindex="-1" role="region" aria-label="Slide show" hidden></div>
     </template>

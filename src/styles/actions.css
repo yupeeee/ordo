@@ -47,9 +47,18 @@
   display: block;
   accent-color: var(--action);
 }
-#fileCancel {
-  float: right;
-  margin: 12px -8px -3px 0;
+.fileActions {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+#confirmCompression {
+  font-size: 15px;
+  height: 38px;
+  padding: 0 13px;
 }
 #fileCancel:hover {
   background: var(--soft);

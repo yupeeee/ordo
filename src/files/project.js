@@ -3,12 +3,12 @@ import { deck } from '../deck/model.js';
 import { t } from '../editor/language.js';
 import { imageKeys } from '../slides/figure-layout.js';
 import { fileError } from './handles.js';
+import { optimizedPicture, smallerImage } from './images.js';
 import { fileToken } from './tokens.js';
 import { decodeProject, PROJECT_VERSION } from './validation.js';
 
-function projectRecord(standalone = false) {
-  buildPositions();
-  const { version, active, settings, slides } = deck;
+function packProject(standalone, slides) {
+  const { version, active, settings } = deck;
   const record = {
     format: standalone ? 'ordo-slides' : 'ordo-project',
     version: PROJECT_VERSION,
@@ -19,8 +19,7 @@ function projectRecord(standalone = false) {
   // Each picture is stored once, even when multiple slides share a figure.
   const media = [],
     byValue = new Map();
-  const packed = slides.map((slide) => {
-    const fields = { ...slide.fields };
+  for (const { fields } of slides) {
     for (const field of imageKeys) {
       const src = fields[field];
       if (!src?.data) continue;
@@ -31,17 +30,64 @@ function projectRecord(standalone = false) {
       const { data, ...rest } = src;
       fields[field] = { ...rest, media: byValue.get(data) };
     }
-    return { ...slide, fields };
-  });
-  record.deck.slides = packed;
+  }
   record.media = media;
   return record;
 }
-async function projectBlob() {
-  const plain = new Blob([JSON.stringify(projectRecord())], { type: 'application/octet-stream' });
+
+async function projectBlob(record) {
+  const plain = new Blob([JSON.stringify(record)], { type: 'application/octet-stream' });
   if (typeof CompressionStream !== 'function' || typeof DecompressionStream !== 'function')
     return plain;
   return new Response(plain.stream().pipeThrough(new CompressionStream('gzip'))).blob();
+}
+
+// Legacy pictures are immutable. Reuse the result, including a decision to
+// keep the original, without retaining images after they leave the editor.
+const checkedPictures = new WeakMap();
+
+// Prepare a snapshot for both editable formats. Leave the live presentation
+// and its Undo history alone, including when a write fails or is canceled.
+async function projectRecord(standalone, progress, signal) {
+  buildPositions();
+  const groups = new Map();
+  const slides = deck.slides.map((slide) => {
+    const fields = { ...slide.fields };
+    for (const key of imageKeys) {
+      const image = fields[key];
+      if (!image?.data || image.optimized === true) continue;
+      if (!groups.has(image.data)) groups.set(image.data, []);
+      groups.get(image.data).push({ fields, key, image });
+    }
+    return { ...slide, fields };
+  });
+  let index = 0,
+    reduced = false;
+  // Process unique pictures sequentially to bound the number of decoded
+  // full-resolution bitmaps in memory, even for a large project.
+  for (const [data, uses] of groups) {
+    signal.throwIfAborted();
+    progress(
+      t(
+        `Compressing image ${index + 1} of ${groups.size}…`,
+        `이미지 압축 중 (${index + 1}/${groups.size})…`,
+      ),
+      index,
+      groups.size,
+    );
+    index++;
+    const cached = uses.find(({ image }) => checkedPictures.has(image));
+    const smaller = cached ? checkedPictures.get(cached.image) : await smallerImage(data);
+    if (smaller) reduced = true;
+    for (const { fields, key, image } of uses) {
+      checkedPictures.set(image, smaller);
+      fields[key] = smaller
+        ? { ...image, ...optimizedPicture(image.name, smaller) }
+        : { ...image, optimized: true };
+    }
+  }
+  signal.throwIfAborted();
+  return { record: packProject(standalone, slides), reduced };
 }
 
 async function readPortable(file, progress) {

@@ -27,6 +27,7 @@ const korean = {
   Save: '저장',
   'Save options': '저장 옵션',
   'Save As…': '다른 이름으로 저장…',
+  'Save compressed': '압축하여 저장',
   'An editable copy with fonts and figures. The offline paper index stays in ordo.':
     '글꼴과 그림이 포함된 편집 가능한 사본입니다. 오프라인 논문 검색은 ordo에서만 사용할 수 있습니다.',
   'Export standalone HTML': '독립 실행형 HTML로 내보내기',

@@ -15,7 +15,8 @@ function mountShell() {
 }
 
 async function exportStandalone(progress, signal) {
-  const json = JSON.stringify(projectRecord(true))
+  const { record } = await projectRecord(true, progress, signal);
+  const json = JSON.stringify(record)
     .replace(/</g, '\\u003c')
     .replace(/>/g, '\\u003e')
     .replace(/&/g, '\\u0026');

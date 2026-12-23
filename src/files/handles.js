@@ -98,6 +98,11 @@ async function selectSaveTarget(asCopy) {
           '파일 이름이 .ordo로 끝나야 합니다. 원본 파일은 그대로 유지됩니다.',
         ),
       );
+    // Save As can point back to the linked project. Preserve the conflict
+    // check and any pending first-save warning in that case.
+    const current = activeFile();
+    if (current && (handle === current.handle || (await handle.isSameEntry?.(current.handle))))
+      return { ...current, handle };
     return { handle };
   } catch (e) {
     if (e.name === 'AbortError') return canceledPicker;

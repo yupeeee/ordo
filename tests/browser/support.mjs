@@ -102,6 +102,34 @@ export async function add(page, id) {
   await settled(page);
 }
 
+// Generate a reproducible textured PNG. Only the annotated version is
+// already at presentation size, so its one-pixel line should stay exact.
+export async function picture(page, variant = 'photo') {
+  return page.evaluate((variant) => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 600;
+    canvas.height = variant === 'annotated' ? 640 : 2000;
+    const ctx = canvas.getContext('2d');
+    const pixels = ctx.createImageData(canvas.width, canvas.height);
+    let seed = 37;
+    for (let i = 0; i < pixels.data.length; i += 4) {
+      seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+      const noise = seed >>> 27;
+      pixels.data[i] = 40 + noise + ((i / 4) % 600) / 5;
+      pixels.data[i + 1] = 60 + noise + i / 48000;
+      pixels.data[i + 2] = 140 + noise;
+      pixels.data[i + 3] = 255;
+    }
+    ctx.putImageData(pixels, 0, 0);
+    if (variant === 'transparent') ctx.clearRect(0, 0, 90, 90);
+    if (variant === 'annotated') {
+      ctx.fillStyle = '#f00';
+      ctx.fillRect(130, 55, 1, 200);
+    }
+    return canvas.toDataURL();
+  }, variant);
+}
+
 export async function download(page, action, path) {
   if (action !== 'saveProject') await page.click('#saveToggle');
   const [file] = await Promise.all([

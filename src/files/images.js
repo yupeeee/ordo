@@ -1,4 +1,5 @@
 import { t } from '../editor/language.js';
+import { encodeFigure, isStillImage } from './image-compression.js';
 
 const storedTypes = ['image/png', 'image/jpeg', 'image/webp', 'image/gif'];
 const heifTypes = ['image/heic', 'image/heif', 'image/heic-sequence', 'image/heif-sequence'];
@@ -36,20 +37,64 @@ async function convertHeif(file) {
   const bitmap =
     typeof createImageBitmap === 'function' ? await createImageBitmap(file).catch(() => null) : null;
   const pixels = bitmap || (await decodeHeif(file));
-  const canvas = document.createElement('canvas');
-  canvas.width = pixels.width;
-  canvas.height = pixels.height;
   try {
-    const context = canvas.getContext('2d');
-    if (bitmap) context.drawImage(bitmap, 0, 0);
-    else context.putImageData(pixels, 0, 0);
-    return await new Promise((resolve, reject) => {
-      canvas.toBlob((blob) => (blob ? resolve(blob) : reject()), 'image/png');
-    });
+    return await encodeFigure(pixels);
   } finally {
     bitmap?.close();
-    canvas.width = canvas.height = 0;
   }
+}
+
+function dataUrl(blob) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = () => reject(Error(t('The file could not be read.', '파일을 읽을 수 없습니다.')));
+    reader.readAsDataURL(blob);
+  });
+}
+
+async function decodedImage(url) {
+  const image = new Image();
+  image.src = url;
+  try {
+    await image.decode();
+    return image;
+  } catch {
+    throw Error(
+      t('The image could not be opened. Try another file.', '이미지를 열 수 없습니다. 다른 파일을 선택하세요.'),
+    );
+  }
+}
+
+function encodedName(name, type) {
+  return name.replace(/\.[^.]*$/, '') + (type === 'image/jpeg' ? '.jpg' : '.png');
+}
+
+// A new upload is a File. For a saved project, read just the beginning of
+// the data URL to check for animation without building a second full buffer.
+async function smallerImage(source, decoded) {
+  const embedded = typeof source === 'string';
+  const start = embedded ? source.indexOf(',') + 1 : 0;
+  const bytes = embedded ? (source.length - start) * 0.75 : source.size;
+  if (bytes < 128 * 1024) return null;
+  try {
+    const header = embedded
+      ? Uint8Array.from(atob(source.slice(start, start + 65536)), (ch) => ch.charCodeAt(0))
+      : new Uint8Array(await source.slice(0, 49152).arrayBuffer());
+    if (!isStillImage(header)) return null;
+    // Only accept a meaningful reduction. A highly optimized source can
+    // easily be smaller than a canvas export, even after downsampling.
+    const blob = await encodeFigure(decoded || (await decodedImage(source)), bytes * 0.9);
+    if (!blob) return null;
+    return { data: await dataUrl(blob), type: blob.type };
+  } catch {
+    // Compression is optional. Keep the original if the canvas cannot encode it.
+    return null;
+  }
+}
+
+function optimizedPicture(name, encoded) {
+  return { name: encodedName(name, encoded.type), data: encoded.data, optimized: true };
 }
 
 async function readPicture(file) {
@@ -63,10 +108,10 @@ async function readPicture(file) {
     );
   if (file.size > 20 * 1024 * 1024)
     throw Error(t('Choose an image up to 20 MB.', '20MB 이하의 이미지를 선택하세요.'));
-  let source = file;
   if (convert) {
     try {
-      source = await convertHeif(file);
+      const blob = await convertHeif(file);
+      return optimizedPicture(file.name, { type: blob.type, data: await dataUrl(blob) });
     } catch {
       throw Error(
         t(
@@ -76,22 +121,15 @@ async function readPicture(file) {
       );
     }
   }
-  const data = await new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(reader.result);
-    reader.onerror = () => reject(Error(t('The file could not be read.', '파일을 읽을 수 없습니다.')));
-    reader.readAsDataURL(source);
-  });
-  const image = new Image();
-  image.src = data;
+  const url = URL.createObjectURL(file);
   try {
-    await image.decode();
-  } catch {
-    throw Error(
-      t('The image could not be opened. Try another file.', '이미지를 열 수 없습니다. 다른 파일을 선택하세요.'),
-    );
+    const image = await decodedImage(url);
+    const encoded = await smallerImage(file, image);
+    if (encoded) return optimizedPicture(file.name, encoded);
+    return { name: file.name, data: await dataUrl(file), optimized: true };
+  } finally {
+    URL.revokeObjectURL(url);
   }
-  return { name: convert ? file.name.replace(/\.[^.]*$/, '') + '.png' : file.name, data };
 }
 
-export { acceptedImages, isHeif, readPicture };
+export { acceptedImages, isHeif, optimizedPicture, readPicture, smallerImage };

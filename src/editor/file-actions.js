@@ -24,7 +24,7 @@ import {
   updateFileTarget,
   writePresentation,
 } from '../files/handles.js';
-import { projectBlob, readPortable } from '../files/project.js';
+import { projectBlob, projectRecord, readPortable } from '../files/project.js';
 import { fileToken } from '../files/tokens.js';
 
 let fileTask = null;
@@ -59,9 +59,7 @@ async function fileAction(label, operation, choose) {
     $('fileProgress').hidden = false;
     $('fileCancel').textContent = t('Cancel', '취소');
     const preparing = t('Preparing the presentation…', '프레젠테이션 준비 중…');
-    progress(
-      readingPictures.size ? t('Finishing image uploads…', '이미지 업로드 마무리 중…') : preparing,
-    );
+    progress(readingPictures.size ? t('Preparing images…', '이미지 준비 중…') : preparing);
     $('fileStatus').showModal();
     if (readingPictures.size) await Promise.all([...readingPictures]);
     await waitFrame();
@@ -89,12 +87,36 @@ async function fileAction(label, operation, choose) {
   }
 }
 
+// An older linked project may contain the user's only high-resolution copy.
+// Ask before the first replacement. A successful write sets a fresh target.
+async function confirmCompression(signal) {
+  const button = $('confirmCompression');
+  $('fileNote').textContent = t(
+    'Saving will replace some embedded images with smaller versions. Fine detail may be lost when zooming in. To keep both projects, cancel and choose Save As.',
+    '저장하면 일부 이미지가 압축되어 확대할 때 세부 정보가 손실될 수 있습니다. 기존 프로젝트도 보관하려면 취소하고 ‘다른 이름으로 저장’을 선택하세요.',
+  );
+  $('fileProgress').hidden = true;
+  button.hidden = false;
+  $('fileCancel').focus();
+  await new Promise((resolve) => {
+    button.onclick = resolve;
+    signal.addEventListener('abort', resolve, { once: true });
+  });
+  button.onclick = null;
+  button.hidden = true;
+  $('fileProgress').hidden = false;
+  signal.throwIfAborted();
+}
+
 function saveProject(asCopy = false) {
   finishEmptyHeadings();
   return fileAction(
     t('Saving project', '프로젝트 저장 중'),
     async (progress, signal, target) => {
-      const project = await projectBlob();
+      const { record, reduced } = await projectRecord(false, progress, signal);
+      if (target?.loaded && reduced) await confirmCompression(signal);
+      progress(t('Saving project…', '프로젝트 저장 중…'));
+      const project = await projectBlob(record);
       signal.throwIfAborted();
       if (target) {
         const message = await writePresentation(project, target, progress, signal);
@@ -145,7 +167,7 @@ function openProject(file, launchHandle = null) {
         );
       }
       if (handle && /\.ordo$/i.test(handle.name) && typeof handle.createWritable === 'function')
-        rememberFile({ handle, signature });
+        rememberFile({ handle, signature, loaded: true });
       else updateFileTarget();
       changed(true);
       setTrayMobile(false);

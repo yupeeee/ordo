@@ -21,6 +21,8 @@ Select a slide thumbnail and press **Ctrl+C** or **⌘C**. Select a destination 
 
 On the title slide or a content slide, **Clear all** removes the content and keeps the layout. **Undo** restores the content.
 
-**Figure with text** and **Figure grid** accept PNG, JPEG, WebP, GIF, HEIC and HEIF files up to 20 MB each. ordo converts the primary photo in a HEIC or HEIF file to PNG on your device and embeds it in the presentation. The original file stays unchanged.
+**Figure with text** and **Figure grid** accept PNG, JPEG, WebP, GIF, HEIC and HEIF files up to 20 MB each. ordo prepares images locally for a 4K presentation and leaves your source files untouched. It checks JPEG quality at presentation size and uses PNG for resized charts and transparent figures. GIFs and animated PNG and WebP files stay intact. HEIC and HEIF imports use the primary photo.
+
+**Save** and **Save As** automatically shrink large images in older projects. Each `.ordo` stores one version of each picture, even when it appears on multiple slides. Repeated saves reuse the same image bytes. If saving would replace the embedded originals in an older linked project, ordo asks first. Choose **Save As** with a different filename to keep both projects. Keep the source images separately for deep zoom, cropping or high-resolution printing.
 
 Each new tab or reload starts with the starter presentation. Use **Save** before closing or reloading to keep your work in an editable `.ordo` file. Reopen it with **Load**. The arrow beside **Save** lets you export a PDF or standalone HTML, or start a new presentation.

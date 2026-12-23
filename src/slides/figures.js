@@ -165,8 +165,8 @@ function figureEditor(s) {
     'p',
     'hint',
     t(
-      'Labels and captions are optional. HEIC and HEIF are converted to PNG.',
-      '라벨과 캡션은 선택 사항입니다. HEIC와 HEIF 사진은 PNG로 변환됩니다.',
+      'Labels and captions are optional. Large images are compressed on this device.',
+      '라벨과 캡션은 선택 사항입니다. 큰 이미지는 이 기기에서 압축됩니다.',
     ),
   );
   panel.append(hint);

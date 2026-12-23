@@ -157,8 +157,8 @@ function mediaField(field, slide) {
       job.refresh = replaceButtons;
       upload.disabled = true;
       upload.textContent = job.convert
-        ? t('Converting to PNG…', 'PNG로 변환 중…')
-        : t('Loading image…', '이미지 불러오는 중…');
+        ? t('Converting photo…', '사진 변환 중…')
+        : t('Preparing image…', '이미지 준비 중…');
       strip.append(upload);
       return;
     }
@@ -225,8 +225,8 @@ function mediaField(field, slide) {
         'p',
         'hint',
         t(
-          'PNG, JPEG, WebP, GIF, HEIC or HEIF up to 20\u00a0MB. HEIC and HEIF are converted to PNG.',
-          'PNG, JPEG, WebP, GIF, HEIC, HEIF · 최대 20MB. HEIC와 HEIF 사진은 PNG로 변환됩니다.',
+          'PNG, JPEG, WebP, GIF, HEIC or HEIF up to 20\u00a0MB. Large images are compressed on this device.',
+          'PNG, JPEG, WebP, GIF, HEIC, HEIF · 최대 20MB. 큰 이미지는 이 기기에서 압축됩니다.',
         ),
       ),
     );
