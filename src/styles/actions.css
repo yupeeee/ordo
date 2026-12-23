@@ -25,18 +25,21 @@
 }
 
 /* File operations */
-#fileStatus {
+#fileStatus,
+#quitDialog {
   padding: 24px 26px 19px;
   border: none;
   border-radius: 16px;
   width: min(400px, 92vw);
   box-shadow: 0 24px 75px #17151b29;
 }
-#fileTitle {
+#fileTitle,
+#quitTitle {
   font-size: 24px;
   letter-spacing: -0.035em;
 }
-#fileNote {
+#fileNote,
+#quitNote {
   margin: 9px 0 16px;
   color: var(--muted);
   font-size: 16px;
@@ -55,7 +58,8 @@
   gap: 8px;
   margin-top: 12px;
 }
-#confirmCompression {
+#confirmCompression,
+#quitSave {
   font-size: 15px;
   height: 38px;
   padding: 0 13px;
@@ -63,7 +67,29 @@
 #fileCancel:hover {
   background: var(--soft);
 }
-#fileStatus::backdrop {
+#quitDiscard {
+  color: var(--action);
+  margin-right: auto;
+}
+#quitDialog .fileActions {
+  margin-top: 24px;
+}
+#quitDialog:lang(ko) {
+  word-break: keep-all;
+}
+@media (max-width: 390px) {
+  #quitDialog {
+    padding: 20px;
+  }
+  #quitDialog .fileActions {
+    gap: 4px;
+  }
+  #quitDialog .tab {
+    padding-inline: 7px;
+  }
+}
+#fileStatus::backdrop,
+#quitDialog::backdrop {
   background: #17151b38;
   backdrop-filter: blur(3px);
 }

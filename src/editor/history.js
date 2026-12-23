@@ -89,7 +89,7 @@ function trackHistory(immediate, edit) {
   const now = performance.now();
   if (edit) {
     // A toast can only undo the action it describes.
-    if (!$('toastUndo').hidden || !$('toastSave').hidden) $('snack').hidden = true;
+    if (!$('toastUndo').hidden) $('snack').hidden = true;
     if (!field || field !== h.field || now - h.time > 750) {
       h.past.push(h.last);
       if (h.past.length > h.limit) h.past.shift();
@@ -106,6 +106,7 @@ function replayEdit(redo = false) {
   if (
     !isReady ||
     $('citeDialog').open ||
+    $('quitDialog').open ||
     $('fileStatus').open ||
     $('templates').open ||
     $('mathGuide').open ||
@@ -154,6 +155,7 @@ function initHistory() {
       e.defaultPrevented ||
       e.isComposing ||
       e.keyCode === 229 ||
+      $('quitDialog').open ||
       !isReady ||
       $('fileStatus').open ||
       $('templates').open ||

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { add, download, load, readProject, setupEditor, slide } from './support.mjs';
+import { add, download, load, readProject, settled, setupEditor, slide } from './support.mjs';
 
 const openEditor = setupEditor();
 
@@ -22,10 +22,11 @@ test('Dismissing the browser warning keeps the edit and saving allows a quiet cl
   await warning.dismiss();
   assert.equal(await title.inputValue(), 'Work in progress');
 
-  await page.waitForSelector('#toastSave');
-  const [saved] = await Promise.all([page.waitForEvent('download'), page.click('#toastSave')]);
-  const path = join(temp, 'work.ordo');
-  await saved.saveAs(path);
+  await settled(page); // Allow any follow-up scheduled on the next frame to appear.
+  assert.ok(await page.isHidden('#quitDialog'));
+  assert.equal(await page.locator('#toastSave').count(), 0);
+  assert.equal(await warnsOnClose(page), true);
+  const path = await download(page, 'saveProject', join(temp, 'work.ordo'));
   assert.equal((await readProject(path)).deck.slides[0].fields.title, 'Work in progress');
   const dialogs = [];
   page.on('dialog', async (dialog) => {
@@ -34,6 +35,134 @@ test('Dismissing the browser warning keeps the edit and saving allows a quiet cl
   });
   await Promise.all([page.waitForEvent('close'), page.close({ runBeforeUnload: true })]);
   assert.deepEqual(dialogs, []);
+});
+
+async function openQuit(page) {
+  await page.click('#saveToggle');
+  await page.click('#quitOrdo');
+  await page.waitForSelector('#quitDialog[open]');
+}
+
+test('Cancel and Escape keep unsaved work after Quit and delivered Mac shortcuts', async (t) => {
+  const { page } = await openEditor(t);
+  const title = page.locator('#fields [data-key=title]');
+  await title.fill('Keep editing');
+  await openQuit(page);
+  await page.click('#quitCancel');
+  assert.ok(await page.isHidden('#quitDialog'));
+  assert.equal(await warnsOnClose(page), true);
+
+  // Exercise shortcuts that reach the editor. macOS may intercept these before delivery.
+  for (const shortcut of ['Meta+q', 'Meta+w']) {
+    await title.click();
+    await page.keyboard.press(shortcut);
+    await page.waitForSelector('#quitDialog[open]');
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('#quitDialog', { state: 'hidden' });
+    assert.equal(await title.inputValue(), 'Keep editing');
+    assert.equal(await warnsOnClose(page), true, shortcut);
+  }
+});
+
+test('Canceling the save picker during Quit keeps the draft protected', async (t) => {
+  const { page } = await openEditor(t);
+  await page.evaluate(() => {
+    window.showSaveFilePicker = async () => {
+      window.pickerShown = true;
+      throw new DOMException('Canceled', 'AbortError');
+    };
+  });
+  await page.fill('#footer', 'Unfinished');
+  await openQuit(page);
+  await page.click('#quitSave');
+  await page.waitForFunction(() => window.pickerShown);
+  await settled(page);
+  assert.equal(await page.inputValue('#footer'), 'Unfinished');
+  assert.equal(await warnsOnClose(page), true);
+});
+
+test('Discard requests one close without a second native warning', async (t) => {
+  const { page } = await openEditor(t);
+  await page.evaluate(() => {
+    window.closeAttempts = [];
+    window.close = () => {
+      const event = new Event('beforeunload', { cancelable: true });
+      window.dispatchEvent(event);
+      window.closeAttempts.push({ warned: event.defaultPrevented });
+    };
+  });
+  await page.fill('#footer', 'Discard this edit');
+  assert.equal(await warnsOnClose(page), true);
+  await openQuit(page);
+  await page.click('#quitDiscard');
+  await page.waitForFunction(() => window.closeAttempts.length);
+  await settled(page);
+  assert.deepEqual(await page.evaluate(() => window.closeAttempts), [{ warned: false }]);
+  assert.equal(await warnsOnClose(page), false);
+  await page.click('#undo');
+  assert.equal(await page.inputValue('#footer'), 'Discard this edit');
+  assert.equal(await warnsOnClose(page), true);
+});
+
+test('Save before quitting waits for the file write and keeps failed writes open', async (t) => {
+  const { page } = await openEditor(t);
+  await page.evaluate(() => {
+    window.writes = [];
+    window.close = () => window.writes.push('quit');
+    window.showSaveFilePicker = async () => ({
+      name: 'talk.ordo',
+      async createWritable() {
+        return {
+          async write(blob) {
+            if (!blob.size) throw Error('Empty file');
+            window.writes.push('write');
+          },
+          async close() {
+            if (window.writes.length === 1) throw Error('No space');
+            window.writes.push('committed');
+          },
+          async abort() {
+            window.writes.push('aborted');
+          },
+        };
+      },
+    });
+  });
+  await page.fill('#footer', 'Keep this');
+  await openQuit(page);
+  await page.click('#quitSave');
+  await page.waitForSelector('#fileNote:text("Could not write")');
+  await page.click('#fileCancel');
+  assert.equal(await warnsOnClose(page), true);
+  assert.deepEqual(await page.evaluate(() => window.writes), ['write', 'aborted']);
+  await openQuit(page);
+  await page.click('#quitSave');
+  await page.waitForFunction(() => window.writes.includes('quit'));
+  assert.deepEqual(await page.evaluate(() => window.writes), [
+    'write',
+    'aborted',
+    'write',
+    'committed',
+    'quit',
+  ]);
+  assert.equal(await warnsOnClose(page), false);
+});
+
+test('Download-only quit saves an editable file and stays open for verification', async (t) => {
+  const { page, temp } = await openEditor(t);
+  await page.click('#languageToggle');
+  await page.click('#languageMenu [data-language=ko]');
+  await page.fill('#footer', '연구 발표');
+  assert.equal(await page.innerText('#unsavedLabel'), '저장하지 않은 변경 사항');
+  await openQuit(page);
+  assert.equal(await page.innerText('#quitTitle'), '종료하기 전에 저장할까요?');
+  const [download] = await Promise.all([page.waitForEvent('download'), page.click('#quitSave')]);
+  const path = join(temp, 'saved.ordo');
+  await download.saveAs(path);
+  assert.equal((await readProject(path)).deck.settings.footer, '연구 발표');
+  await page.waitForSelector('#toastMessage:text("다운로드한 파일")');
+  assert.ok(await page.isHidden('#unsavedLabel'));
+  assert.equal(await warnsOnClose(page), false);
 });
 
 test('Undo and redo track the saved content independently of slide selection', async (t) => {

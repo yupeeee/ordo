@@ -230,6 +230,10 @@
                   New presentation
                   <span data-icon="plus"></span>
                 </button>
+                <button id="quitOrdo" role="menuitem" tabindex="-1">
+                  Quit ordo
+                  <span data-icon="x"></span>
+                </button>
               </div>
             </div>
             <div id="presentSplit" class="popwrap actionSplit">
@@ -382,7 +386,8 @@
           <div class="panelFoot">
             <div id="saveIndicator" title="Save a .ordo file before closing or reloading this tab.">
               <span data-icon="info"></span>
-              <span>Save to keep edits</span>
+              <span id="saveHint">Save to keep edits</span>
+              <span id="unsavedLabel" role="status" hidden>Unsaved changes</span>
             </div>
             <button
               type="button"
@@ -553,9 +558,16 @@
       <div id="snack" role="status" hidden>
         <span id="toastMessage"></span>
         <button type="button" id="toastUndo" hidden>Undo</button>
-        <button type="button" id="toastSave" hidden>Save</button>
-        <button type="button" id="toastKeep" hidden>Keep editing</button>
       </div>
+      <dialog id="quitDialog" aria-labelledby="quitTitle" aria-describedby="quitNote">
+        <h2 id="quitTitle">Save before quitting?</h2>
+        <p id="quitNote">If you quit without saving, your changes will be lost.</p>
+        <div class="fileActions">
+          <button id="quitDiscard" class="tab">Don’t Save</button>
+          <button id="quitCancel" class="tab">Cancel</button>
+          <button id="quitSave" class="primary" autofocus>Save</button>
+        </div>
+      </dialog>
       <dialog id="fileStatus" aria-labelledby="fileTitle">
         <h2 id="fileTitle">Preparing file</h2>
         <p id="fileNote" role="status"></p>

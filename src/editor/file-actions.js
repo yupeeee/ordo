@@ -8,7 +8,7 @@ import { changed, selectSlide } from './session.js';
 import { isReady } from './status.js';
 import { closePop, refreshGlobal } from './toolbar.js';
 import { setTrayMobile } from './tree.js';
-import { readingPictures } from './unsaved.js';
+import { hasUnsavedChanges, readingPictures } from './unsaved.js';
 import { exportPdfDocument } from '../export/pdf/writer.js';
 import { exportStandalone } from '../export/standalone.js';
 import {
@@ -68,6 +68,7 @@ async function fileAction(label, operation, choose) {
     if (!task.signal.aborted) {
       $('fileStatus').close();
       if (message) toast(message);
+      return true;
     }
   } catch (err) {
     if (!task.signal.aborted) {
@@ -194,7 +195,84 @@ function droppedProject(e) {
   );
 }
 
+function startNewPresentation() {
+  closePop();
+  closeOutline();
+  replaceDeck(starter());
+  deck.fileTargetId = fileToken();
+  updateFileTarget();
+  refreshGlobal();
+  selectSlide(0, true, true);
+  changed(true);
+  setTrayMobile(false);
+}
+
+function closeWindow() {
+  // Some browsers leave user-opened windows open even after an explicit close.
+  window.close();
+  if (!window.closed) toast(t('You can close this window now.', '이제 창을 닫아도 됩니다.'));
+}
+
+function requestQuit() {
+  if (!isReady || fileTask || document.querySelector('dialog[open]')) return;
+  closePop();
+  $('snack').hidden = true;
+  if (!hasUnsavedChanges()) return closeWindow();
+  $('quitDialog').showModal();
+}
+
+function initQuit() {
+  const dialog = $('quitDialog');
+  $('quitOrdo').onclick = requestQuit;
+  $('quitCancel').onclick = () => dialog.close();
+  $('quitDiscard').onclick = () => {
+    dialog.close();
+    // Detach imports from the discarded deck. If the window stays open,
+    // the starter presentation is clean and Undo can recover the previous one.
+    readingPictures.clear();
+    startNewPresentation();
+    closeWindow();
+  };
+  $('quitSave').onclick = async () => {
+    dialog.close();
+    const saved = await saveProject();
+    if (!saved || hasUnsavedChanges()) return;
+    // A download request doesn't tell us whether the file reached disk.
+    if (!activeFile()) {
+      toast(t('Check your download before quitting.', '종료하기 전에 다운로드한 파일을 확인하세요.'));
+      return;
+    }
+    closeWindow();
+  };
+
+  // macOS or the browser may consume these shortcuts before the page sees
+  // a key event. Keep the native beforeunload fallback armed throughout.
+  window.addEventListener(
+    'keydown',
+    (event) => {
+      if (
+        !event.cancelable ||
+        event.defaultPrevented ||
+        event.isComposing ||
+        event.altKey ||
+        event.shiftKey ||
+        event.metaKey === event.ctrlKey ||
+        !hasUnsavedChanges()
+      )
+        return;
+      const key = event.key.toLowerCase();
+      const quit = event.metaKey && (event.code === 'KeyQ' || key === 'q');
+      const close = event.code === 'KeyW' || key === 'w';
+      if (!quit && !close) return;
+      event.preventDefault();
+      if (!event.repeat) requestQuit();
+    },
+    true,
+  );
+}
+
 function initFiles() {
+  initQuit();
   $('fileCancel').onclick = () => {
     if (fileTask) fileTask.abort();
     $('fileStatus').close();
@@ -210,10 +288,7 @@ function initFiles() {
     if (file) openProject(file);
   };
   $('loadProject').onclick = () => openProject();
-  $('saveProject').onclick = $('saveMenuItem').onclick = $('toastSave').onclick = () => saveProject();
-  $('toastKeep').onclick = () => {
-    $('snack').hidden = true;
-  };
+  $('saveProject').onclick = $('saveMenuItem').onclick = () => saveProject();
   $('saveAs').onclick = () => saveProject(true);
   $('exportHTML').onclick = () => {
     finishEmptyHeadings();
@@ -221,15 +296,7 @@ function initFiles() {
   };
   $('newProject').onclick = () => {
     if (!isReady || fileTask) return;
-    closePop();
-    closeOutline();
-    replaceDeck(starter());
-    deck.fileTargetId = fileToken();
-    updateFileTarget();
-    refreshGlobal();
-    selectSlide(0, true, true);
-    changed(true);
-    setTrayMobile(false);
+    startNewPresentation();
     toast(
       t(
         'New presentation · Undo to go back',
@@ -256,6 +323,7 @@ function initFiles() {
       !isReady ||
       fileTask ||
       event.repeat ||
+      $('quitDialog').open ||
       $('templates').open ||
       $('mathGuide').open ||
       $('gridDialog')?.open ||

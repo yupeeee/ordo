@@ -1,31 +1,24 @@
-import { $, isPresenting, toast } from './dom.js';
-import { t } from './language.js';
+import { $ } from './dom.js';
 
 const readingPictures = new Set();
 let edited = false;
+const hasUnsavedChanges = () => edited || readingPictures.size > 0;
 
 function warnBeforeLeaving(event) {
-  // Only the browser can show a dialog while the page is closing.
+  // Browser-owned closes get one native warning. Staying on the page
+  // returns directly to the editor without queuing a second prompt.
   event.preventDefault();
   event.returnValue = true;
-
-  // If the user stays, offer Save without interrupting the current edit.
-  if (!event.isTrusted) return;
-  requestAnimationFrame(() => {
-    if (!edited && !readingPictures.size) return;
-    if (isPresenting() || document.querySelector('dialog[open]')) return;
-    toast(t('Save changes?', '변경 사항을 저장할까요?'), { save: true });
-  });
 }
 
 function updateCloseWarning(changed = edited) {
   edited = changed;
-  if (edited || readingPictures.size) {
-    window.addEventListener('beforeunload', warnBeforeLeaving);
-  } else {
-    window.removeEventListener('beforeunload', warnBeforeLeaving);
-    if (!$('toastSave').hidden) $('snack').hidden = true;
-  }
+  const pending = hasUnsavedChanges();
+  $('saveProject').toggleAttribute('data-unsaved', pending);
+  $('saveHint').hidden = pending;
+  $('unsavedLabel').hidden = !pending;
+  if (pending) window.addEventListener('beforeunload', warnBeforeLeaving);
+  else window.removeEventListener('beforeunload', warnBeforeLeaving);
 }
 
-export { readingPictures, updateCloseWarning };
+export { hasUnsavedChanges, readingPictures, updateCloseWarning };

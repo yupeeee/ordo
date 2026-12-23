@@ -89,6 +89,24 @@
 #filebar #present {
   border-radius: 9px 0 0 9px;
 }
+#saveProject[data-unsaved] {
+  position: relative;
+}
+#saveProject[data-unsaved]::after {
+  content: '';
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 6px;
+  height: 6px;
+  background: var(--action);
+  box-shadow: 0 0 0 1px white;
+  border-radius: 50%;
+}
+#unsavedLabel {
+  color: var(--action);
+  font-weight: 600;
+}
 #filebar .actionSplit {
   --base: white;
   --fg: var(--ink);

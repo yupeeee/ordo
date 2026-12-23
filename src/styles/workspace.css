@@ -455,11 +455,6 @@ body.movingItem * {
   width: max-content;
   padding-block: 6px;
 }
-#snack:has(#toastSave:not([hidden])) {
-  flex-wrap: wrap;
-  gap: 4px 10px;
-  padding-inline: 12px;
-}
 #snack button {
   min-height: 34px;
   padding-inline: 5px;

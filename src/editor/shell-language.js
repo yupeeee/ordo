@@ -25,7 +25,12 @@ const korean = {
   'Load presentation': '프레젠테이션 불러오기',
   Load: '불러오기',
   Save: '저장',
-  'Keep editing': '계속 편집',
+  'Unsaved changes': '저장하지 않은 변경 사항',
+  'Quit ordo': 'ordo 종료',
+  'Save before quitting?': '종료하기 전에 저장할까요?',
+  'If you quit without saving, your changes will be lost.':
+    '저장하지 않고 종료하면 변경 사항이 사라집니다.',
+  'Don’t Save': '저장 안 함',
   'Save options': '저장 옵션',
   'Save As…': '다른 이름으로 저장…',
   'Save compressed': '압축하여 저장',

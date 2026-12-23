@@ -72,13 +72,11 @@ function initIcons() {
 
 let snackTimer;
 
-function toast(message, { undo = false, save = false } = {}) {
+function toast(message, { undo = false } = {}) {
   clearTimeout(snackTimer);
   $('toastMessage').textContent = message;
   $('toastUndo').hidden = !undo;
-  $('toastSave').hidden = $('toastKeep').hidden = !save;
   $('snack').hidden = false;
-  if (save) return;
   snackTimer = setTimeout(
     () => {
       $('snack').hidden = true;
