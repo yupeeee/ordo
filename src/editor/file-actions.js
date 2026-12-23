@@ -1,14 +1,14 @@
 import { outputLength } from '../citations/references.js';
 import { deck, replaceDeck, starter } from '../deck/model.js';
 import { $, isPresenting, toast, waitFrame } from './dom.js';
-import { editHistory, endTyping, initializeHistory } from './history.js';
-import { readingPictures } from './inspector.js';
+import { editHistory, endTyping, initializeHistory, markSaved } from './history.js';
 import { t } from './language.js';
 import { closeOutline, finishEmptyHeadings } from './outline.js';
 import { changed, selectSlide } from './session.js';
 import { isReady } from './status.js';
 import { closePop, refreshGlobal } from './toolbar.js';
 import { setTrayMobile } from './tree.js';
+import { readingPictures } from './unsaved.js';
 import { exportPdfDocument } from '../export/pdf/writer.js';
 import { exportStandalone } from '../export/standalone.js';
 import {
@@ -113,6 +113,9 @@ function saveProject(asCopy = false) {
   return fileAction(
     t('Saving project', '프로젝트 저장 중'),
     async (progress, signal, target) => {
+      // Capture the editor state before the asynchronous image and file work.
+      changed(true, false);
+      const draft = editHistory.last;
       const { record, reduced } = await projectRecord(false, progress, signal);
       if (target?.loaded && reduced) await confirmCompression(signal);
       progress(t('Saving project…', '프로젝트 저장 중…'));
@@ -120,11 +123,12 @@ function saveProject(asCopy = false) {
       signal.throwIfAborted();
       if (target) {
         const message = await writePresentation(project, target, progress, signal);
-        changed(true, false);
+        markSaved(draft);
         return message;
       }
       progress(t('Downloading your project…', '프로젝트 다운로드 중…'));
       downloadBlob(project, portableName('ordo'));
+      markSaved(draft);
       const current = activeFile();
       if (current)
         return t(
@@ -206,7 +210,10 @@ function initFiles() {
     if (file) openProject(file);
   };
   $('loadProject').onclick = () => openProject();
-  $('saveProject').onclick = $('saveMenuItem').onclick = () => saveProject();
+  $('saveProject').onclick = $('saveMenuItem').onclick = $('toastSave').onclick = () => saveProject();
+  $('toastKeep').onclick = () => {
+    $('snack').hidden = true;
+  };
   $('saveAs').onclick = () => saveProject(true);
   $('exportHTML').onclick = () => {
     finishEmptyHeadings();

@@ -1,8 +1,9 @@
 import { deleteSlide } from '../deck/commands.js';
+import { resolveHeadings } from '../deck/derive.js';
 import { deck, replaceDeck } from '../deck/model.js';
 import { $, toast } from './dom.js';
 import { setPanelTab } from './formatting.js';
-import { t } from './language.js';
+import { language, t } from './language.js';
 import { isOutlineOpen } from './outline.js';
 import { thumbAt } from './preview.js';
 import { activeReference } from './references.js';
@@ -10,6 +11,7 @@ import { changed, rememberFocus, restoreFocus, selectSlide } from './session.js'
 import { isReady } from './status.js';
 import { closePop, refreshGlobal } from './toolbar.js';
 import { collapsedSections, drag, restoreSubsection, treeTarget } from './tree.js';
+import { updateCloseWarning } from './unsaved.js';
 import { updateFileTarget } from '../files/handles.js';
 import { copyExamples, localizeExamples } from '../slides/examples.js';
 
@@ -23,13 +25,57 @@ function copyDraft(value) {
   if (value.fields) copyExamples(value, result);
   return result;
 }
-function historyButtons() {
+// Each project and its undo entries share a save point. A new or loaded
+// deck starts clean. Dropping the last entry releases its saved pictures.
+const savePoints = new WeakMap();
+function snapshot() {
+  const draft = copyDraft(deck);
+  if (!savePoints.has(deck)) savePoints.set(deck, { saved: copyDraft(deck), language });
+  savePoints.set(draft, savePoints.get(deck));
+  return draft;
+}
+
+// Compare authored content only. Image URLs are shared strings, so typing
+// never requires serializing a full presentation or its embedded media.
+function sameContent(a, b) {
+  if (a === b) return true;
+  if (!a || !b || typeof a !== 'object' || typeof b !== 'object') return false;
+  const keys = Object.keys(a);
+  return (
+    keys.length === Object.keys(b).length &&
+    keys.every((key) => Object.hasOwn(b, key) && sameContent(a[key], b[key]))
+  );
+}
+
+function checkChanges() {
+  const point = savePoints.get(deck);
+  const { saved } = point;
+  if (point.language !== language) {
+    localizeExamples(saved.slides);
+    resolveHeadings(saved.slides);
+    point.language = language;
+  }
+  updateCloseWarning(
+    !sameContent(deck.settings, saved.settings) || !sameContent(deck.slides, saved.slides),
+  );
+}
+
+function markSaved(draft) {
+  const point = savePoints.get(draft);
+  point.saved = copyDraft(draft);
+  point.language = language;
+  endTyping();
+  checkChanges();
+}
+
+function updateHistoryState() {
   $('undo').disabled = !editHistory.past.length;
   $('redo').disabled = !editHistory.future.length;
+  checkChanges();
 }
 function initializeHistory() {
-  editHistory.last = copyDraft(deck);
-  historyButtons();
+  editHistory.last = snapshot();
+  updateHistoryState();
 }
 function endTyping() {
   editHistory.field = null;
@@ -43,7 +89,7 @@ function trackHistory(immediate, edit) {
   const now = performance.now();
   if (edit) {
     // A toast can only undo the action it describes.
-    if (!$('toastUndo').hidden) $('snack').hidden = true;
+    if (!$('toastUndo').hidden || !$('toastSave').hidden) $('snack').hidden = true;
     if (!field || field !== h.field || now - h.time > 750) {
       h.past.push(h.last);
       if (h.past.length > h.limit) h.past.shift();
@@ -52,8 +98,8 @@ function trackHistory(immediate, edit) {
     h.field = field;
     h.time = now;
   } else endTyping();
-  h.last = copyDraft(deck);
-  historyButtons();
+  h.last = snapshot();
+  updateHistoryState();
 }
 
 function replayEdit(redo = false) {
@@ -75,7 +121,7 @@ function replayEdit(redo = false) {
     folded = new Set(deck.slides.filter((s) => collapsedSections.has(s)).map((s) => s.sectionKey));
   if ($('gridDialog')?.open) $('gridDialog').close();
   $('snack').hidden = true;
-  to.push(copyDraft(deck));
+  to.push(snapshot());
   replaceDeck(from.pop());
   localizeExamples(deck.slides);
   updateFileTarget();
@@ -182,4 +228,4 @@ function initHistory() {
   });
 }
 
-export { copyDraft, editHistory, endTyping, initHistory, initializeHistory, trackHistory };
+export { copyDraft, editHistory, endTyping, initHistory, initializeHistory, markSaved, trackHistory };

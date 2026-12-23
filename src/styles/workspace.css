@@ -450,17 +450,22 @@ body.movingItem * {
   }
 }
 
-/* Keep the navigation arrows reachable while the clear action can be undone. */
-#snack:has(#toastUndo:not([hidden])) {
+/* Keep the navigation arrows reachable while a message offers actions. */
+#snack:has(button:not([hidden])) {
   width: max-content;
   padding-block: 6px;
 }
-#toastUndo {
+#snack:has(#toastSave:not([hidden])) {
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  padding-inline: 12px;
+}
+#snack button {
   min-height: 34px;
   padding-inline: 5px;
 }
 @media (min-width: 851px) {
-  #snack:has(#toastUndo:not([hidden])) {
+  #snack:has(button:not([hidden])) {
     bottom: calc(56px + clamp(15px, 3.5vh, 40px));
   }
   body:has(#app.railClosed) #snack {
@@ -468,7 +473,7 @@ body.movingItem * {
   }
 }
 @media (max-width: 850px) {
-  body:not(.mobileOpen) #snack:has(#toastUndo:not([hidden])) {
+  body:not(.mobileOpen) #snack:has(button:not([hidden])) {
     bottom: max(5px, env(safe-area-inset-bottom));
   }
 }

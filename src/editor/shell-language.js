@@ -25,6 +25,7 @@ const korean = {
   'Load presentation': '프레젠테이션 불러오기',
   Load: '불러오기',
   Save: '저장',
+  'Keep editing': '계속 편집',
   'Save options': '저장 옵션',
   'Save As…': '다른 이름으로 저장…',
   'Save compressed': '압축하여 저장',

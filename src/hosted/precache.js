@@ -38,6 +38,7 @@ self.ordoFiles = [
   "src/editor/status.js",
   "src/editor/toolbar.js",
   "src/editor/tree.js",
+  "src/editor/unsaved.js",
   "src/export/pdf/fonts.js",
   "src/export/pdf/page.js",
   "src/export/pdf/writer.js",

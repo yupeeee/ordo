@@ -13,6 +13,7 @@ import { repaint } from './preview.js';
 import { activeReference, showReferencePanel } from './references.js';
 import { changed, selectSlide } from './session.js';
 import { treeTarget } from './tree.js';
+import { readingPictures, updateCloseWarning } from './unsaved.js';
 import { acceptedImages, isHeif, readPicture } from '../files/images.js';
 import { constrainMath } from '../render/math.js';
 import { appendRich } from '../render/rich-text.js';
@@ -124,7 +125,6 @@ function updateEquationUI() {
   if (detail) detail.hidden = s.eqMode !== 'custom';
 }
 
-const readingPictures = new Set();
 const pendingPictures = new WeakMap();
 
 function mediaField(field, slide) {
@@ -203,6 +203,7 @@ function mediaField(field, slide) {
     replaceButtons();
     const work = readPicture(picked);
     readingPictures.add(work);
+    updateCloseWarning();
     try {
       const data = await work;
       if (!deck.slides.includes(slide)) return;
@@ -213,6 +214,7 @@ function mediaField(field, slide) {
       if (deck.slides.includes(slide)) toast(err.message);
     } finally {
       readingPictures.delete(work);
+      updateCloseWarning();
       pending.delete(field.key);
       job.refresh();
     }
@@ -419,7 +421,6 @@ export {
   fillPanel,
   initMathGuide,
   mediaField,
-  readingPictures,
   resetEditor,
   textField,
   updateEquationUI,

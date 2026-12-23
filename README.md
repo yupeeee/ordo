@@ -25,4 +25,6 @@ On the title slide or a content slide, **Clear all** removes the content and kee
 
 **Save** and **Save As** automatically shrink large images in older projects. Each `.ordo` stores one version of each picture, even when it appears on multiple slides. Repeated saves reuse the same image bytes. If saving would replace the embedded originals in an older linked project, ordo asks first. Choose **Save As** with a different filename to keep both projects. Keep the source images separately for deep zoom, cropping or high-resolution printing.
 
-Each new tab or reload starts with the starter presentation. Use **Save** before closing or reloading to keep your work in an editable `.ordo` file. Reopen it with **Load**. The arrow beside **Save** lets you export a PDF or standalone HTML, or start a new presentation.
+Each new tab or reload starts with the starter presentation. If you have unsaved changes, ordo asks the browser to warn you before closing, reloading or leaving the page. Stay on the page to **Save** or **Keep editing**. Leaving discards unsaved changes. Browsers may skip this warning if you force-close the app, especially on mobile.
+
+Use **Save** to keep an editable `.ordo` file and **Load** to reopen it. The arrow beside **Save** lets you export a PDF or standalone HTML, or start a new presentation.
