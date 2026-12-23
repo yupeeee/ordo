@@ -1,4 +1,4 @@
-import { deleteSlide } from '../deck/commands.js';
+import { deleteSlides } from '../deck/commands.js';
 import { resolveHeadings } from '../deck/derive.js';
 import { deck, replaceDeck } from '../deck/model.js';
 import { $, toast } from './dom.js';
@@ -7,6 +7,7 @@ import { language, t } from './language.js';
 import { isOutlineOpen } from './outline.js';
 import { thumbAt } from './preview.js';
 import { activeReference } from './references.js';
+import { selectedSlides } from './selection.js';
 import { changed, rememberFocus, restoreFocus, selectSlide } from './session.js';
 import { isReady } from './status.js';
 import { closePop, refreshGlobal } from './toolbar.js';
@@ -224,11 +225,19 @@ function initHistory() {
       toast(t('This starter slide is protected.', '이 기본 슬라이드는 삭제할 수 없습니다.'));
       return;
     }
-    if (index !== deck.active) selectSlide(index);
-    deleteSlide(index);
-    selectSlide(Math.min(index, deck.slides.length - 1), true);
+    const selected = selectedSlides();
+    const slides = selected.includes(deck.slides[index]) ? selected : [deck.slides[index]];
+    if (slides.length === 1 && index !== deck.active) selectSlide(index);
+    const next = deleteSlides(slides);
+    if (next === null) return;
+    selectSlide(next, true);
     if (button) thumbAt(deck.active)?.focus({ preventScroll: true });
-    toast(t('Slide deleted', '슬라이드를 삭제했습니다.'));
+    toast(
+      slides.length > 1
+        ? t(`${slides.length} slides deleted`, `슬라이드 ${slides.length}장을 삭제했습니다.`)
+        : t('Slide deleted', '슬라이드를 삭제했습니다.'),
+      { undo: true },
+    );
   });
 }
 

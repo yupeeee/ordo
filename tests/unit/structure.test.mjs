@@ -2,7 +2,13 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createSlide } from '../../src/slides/catalog.js';
 import { replaceDeck } from '../../src/deck/model.js';
-import { insertSlide, deleteSlide, moveBlock, relocateSlides } from '../../src/deck/commands.js';
+import {
+  deleteSlide,
+  deleteSlides,
+  insertSlide,
+  moveBlock,
+  relocateSlides,
+} from '../../src/deck/commands.js';
 import { buildPositions, derivePositions, positions, resolveHeadings } from '../../src/deck/derive.js';
 import { collectPapers, referenceGroups } from '../../src/citations/references.js';
 import { project, reference } from './support.mjs';
@@ -34,6 +40,26 @@ test('Moving a section keeps its children and updates the outline and subsection
   assert.equal(deleteSlide(4), false);
   assert.equal(deleteSlide(5), true);
   assert.equal(slides.at(-1), opening);
+});
+
+test('Group deletion keeps skipped slides and rejects invalid selections without a partial edit', () => {
+  const first = createSlide('text'),
+    middle = createSlide('equation'),
+    divider = createSlide('section'),
+    last = createSlide('statement');
+  const { deck } = project(first, middle, divider, last);
+  replaceDeck(deck);
+  const original = [...deck.slides];
+  assert.equal(deleteSlides([deck.slides[2]]), null);
+  for (const invalid of [deck.slides[0], divider, first, createSlide('text')]) {
+    assert.equal(deleteSlides([first, invalid]), null);
+    assert.deepEqual(deck.slides, original);
+  }
+  assert.equal(deleteSlides([last, first]), 3);
+  assert.deepEqual(deck.slides, [...original.slice(0, 3), middle, divider]);
+  assert.equal(deleteSlides([divider]), 3);
+  assert.equal(deleteSlides([middle]), 2);
+  assert.deepEqual(deck.slides, original.slice(0, 3));
 });
 
 test('Moving slides from both sides of a divider preserves deck order and updates every heading', () => {

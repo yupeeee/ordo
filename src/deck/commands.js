@@ -27,6 +27,24 @@ function deleteSlide(index) {
   deck.slides.splice(index, 1);
   return true;
 }
+
+// Match by identity to preserve gaps and dividers. Focus the slide that fills
+// the first gap, or the previous slide if the selection ran to the end.
+function deleteSlides(slides) {
+  const picked = new Set(slides);
+  const first = deck.slides.findIndex((slide) => picked.has(slide));
+  if (first < 0) return null;
+  if (slides.length === 1) {
+    if (!deleteSlide(first)) return null;
+  } else {
+    if (slides.some((slide) => slide.required || !isContent(slide))) return null;
+    const remaining = deck.slides.filter((slide) => !picked.has(slide));
+    if (remaining.length + slides.length !== deck.slides.length) return null;
+    deck.slides = remaining;
+  }
+  return Math.min(first, deck.slides.length - 1);
+}
+
 function moveBlock(start, end, destination) {
   const block = deck.slides.splice(start, end - start);
   deck.slides.splice(destination, 0, ...block);
@@ -235,6 +253,7 @@ function relocateSlides(slides, slot, target) {
 
 export {
   deleteSlide,
+  deleteSlides,
   indexOutline,
   insertSlide,
   insertionIndex,

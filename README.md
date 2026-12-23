@@ -21,6 +21,7 @@
 - Add images or PDFs up to 20 MB each with **Figure with text** or **Figure grid**. For a multi-page PDF, choose a page and click **Insert page**.
 - Click a slide thumbnail, then **Shift-click** for a range or **⌘-click** (**Ctrl-click** on Windows and Linux) to add or remove individual slides. Section dividers stay in place.
 - Drag the selection to move it, or use **Ctrl+C** and **Ctrl+V** (**⌘C** and **⌘V** on Mac) to copy and paste within or across projects.
+- Press **Delete** or **Backspace** to remove the selected slides. **Undo** restores them together.
 
 ## Save and present
 
